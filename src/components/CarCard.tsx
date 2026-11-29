@@ -38,6 +38,7 @@ export default function CarCard({ car, priority = false, actions }: CarCardProps
           withVatFlag({
             id: car.id,
             slug: car.slug,
+            make: car.make,
             bodyType: car.bodyType,
             priceIncludesVat: car.priceIncludesVat,
           }),

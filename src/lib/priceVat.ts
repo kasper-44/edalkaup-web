@@ -30,6 +30,7 @@ function foldIcelandic(value: string): string {
 export type VatPriceFields = {
   id?: string | null
   slug?: string | null
+  make?: string | null
   body_type?: string | null
   bodyType?: string | null
   price_includes_vat?: boolean | null
@@ -68,6 +69,15 @@ function hidesVatLabel(car: VatPriceFields): boolean {
   return shortIdMatch || slugMatch
 }
 
+/**
+ * Every Volvo listing omits the VAT subtitle. The match is the make only,
+ * case-insensitive and trimmed, so current and future Volvos are covered.
+ * This does not read or write `price_includes_vat`.
+ */
+function hideVatLabelForMake(car: VatPriceFields): boolean {
+  return (car.make || '').trim().toLowerCase() === 'volvo'
+}
+
 function vatIncludedFlag(car: VatPriceFields): boolean | null {
   for (const value of [car.price_includes_vat, car.priceIncludesVat, car.vat_included, car.vatIncluded]) {
     if (typeof value === 'boolean') return value
@@ -86,11 +96,11 @@ export function withVatFlag<T extends VatPriceFields & { id?: string | null }>(c
  * Passenger cars keep «m/VSK». Sendibíll / vans show «+ VSK» (VAT on top of
  * the listed price). An explicit false flag hides the line for every body type.
  * An explicit true flag forces «m/VSK», including on a van.
- * `hidesVatLabel` is a separate template override for listed cars and does not
- * change those flag rules or the stored flag.
+ * `hidesVatLabel` (the Duster) and `hideVatLabelForMake` (every Volvo) are
+ * template overrides. They do not change those flag rules or the stored flag.
  */
 export function vatIncludedPriceSubtitle(car: VatPriceFields): string | null {
-  if (hidesVatLabel(car)) return null
+  if (hidesVatLabel(car) || hideVatLabelForMake(car)) return null
   const flag = vatIncludedFlag(car)
   if (flag === true) return 'm/VSK'
   if (flag === false) return null

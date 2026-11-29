@@ -138,26 +138,135 @@ assert.equal(dusterExplicit.price_includes_vat, true)
 assert.equal(dusterExplicit.price_isk, DUSTER_PRICE)
 assert.equal(withVatFlag(dusterExplicit).price_includes_vat, true)
 
-const normalSuvInput: VatPriceFields & { price_isk: number } = {
-  id: '43e038aa-1111-4222-8333-444455556666',
+const LIVE_VOLVOS: Array<VatPriceFields & { model: string; price_isk: number }> = [
+  {
+    id: '6edf6691-4d60-4dd9-884f-2e6c1c0859b8',
+    slug: 'volvo-xc60-t8-inscription-6edf66',
+    make: 'Volvo',
+    model: 'XC60',
+    body_type: 'SUV',
+    price_isk: 4790000,
+  },
+  {
+    id: '43e03876-51f3-4ae7-8e59-b0cef11bca9a',
+    slug: 'volvo-xc60-t8-black-edition-plus-awd-43e038',
+    make: 'Volvo',
+    model: 'XC60',
+    body_type: 'SUV',
+    price_isk: 11480000,
+  },
+  {
+    id: '29697a67-a730-4120-8e1b-449541243557',
+    slug: 'volvo-xc60-t8-ultra-ultimate-dark-plus-29697a',
+    make: 'Volvo',
+    model: 'XC60',
+    body_type: 'SUV',
+    price_isk: 10890000,
+  },
+  {
+    id: 'bdcdc40a-423f-40c3-848a-ce7e7ac5468a',
+    slug: 'volvo-xc90-inscription-b5-bdcdc4',
+    make: 'Volvo',
+    model: 'XC90',
+    body_type: 'SUV',
+    price_isk: 8990000,
+  },
+  {
+    id: '1281d3c0-2386-45f6-868c-46080d9ac8bc',
+    slug: 'volvo-ex90-facelift-ultra-performance-syningarbill-forest-green-1281d3',
+    make: 'Volvo',
+    model: 'EX90',
+    body_type: 'SUV',
+    price_isk: 16990000,
+  },
+]
+
+for (const volvo of LIVE_VOLVOS) {
+  const price = volvo.price_isk
+  assert.equal(volvo.make, 'Volvo')
+  assert.equal(vatIncludedPriceSubtitle(volvo), null)
+  assert.equal(volvo.price_isk, price)
+  assert.equal(volvo.price_includes_vat, undefined)
+
+  const detail = withVatFlag(volvo)
+  assert.equal(detail.price_isk, price)
+  assert.equal(vatIncludedPriceSubtitle(detail), null)
+  // XC90 is already in the stored-flag exclusion list. That behavior stays.
+  // The make rule does not set the flag on the other Volvos.
+  if (volvo.slug === 'volvo-xc90-inscription-b5-bdcdc4') {
+    assert.equal(detail.price_includes_vat, false)
+  } else {
+    assert.equal(detail.price_includes_vat, undefined)
+  }
+
+  const card = withVatFlag({
+    id: volvo.id,
+    slug: volvo.slug,
+    make: volvo.make,
+    bodyType: volvo.body_type,
+    priceIncludesVat: null,
+  })
+  assert.equal(vatIncludedPriceSubtitle(card), null)
+}
+
+const volvoExplicit = {
+  id: '43e03876-51f3-4ae7-8e59-b0cef11bca9a',
   slug: 'volvo-xc60-t8-black-edition-plus-awd-43e038',
+  make: '  VOLVO ',
+  model: 'XC60',
   body_type: 'SUV',
+  price_includes_vat: true as const,
   price_isk: 11480000,
 }
-const normalSuv = withVatFlag(normalSuvInput)
-assert.equal(normalSuv.price_includes_vat, undefined)
-assert.equal(normalSuv.price_isk, 11480000)
-assert.equal(vatIncludedPriceSubtitle(normalSuv), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle(volvoExplicit), null)
+assert.equal(volvoExplicit.price_includes_vat, true)
+assert.equal(volvoExplicit.price_isk, 11480000)
+assert.equal(vatIncludedPriceSubtitle({ make: 'Volvo Cars', body_type: 'SUV' }), 'm/VSK')
+
+const kia: VatPriceFields & { model: string; price_isk: number } = {
+  id: 'ffdac3fc-0103-47b5-a4b8-7adcd1aaaa55',
+  slug: 'kia-ev5-gt-line-awd-long-range-panorama-ffdac3',
+  make: 'Kia',
+  model: 'EV5',
+  body_type: 'SUV',
+  price_isk: 8290000,
+}
+const kiaDetail = withVatFlag(kia)
+assert.equal(kiaDetail.price_includes_vat, undefined)
+assert.equal(kiaDetail.price_isk, 8290000)
+assert.equal(vatIncludedPriceSubtitle(kiaDetail), 'm/VSK')
 assert.equal(
-  vatIncludedPriceSubtitle(
-    withVatFlag({
-      id: '43e038aa-1111-4222-8333-444455556666',
-      slug: 'volvo-xc60-t8-black-edition-plus-awd-43e038',
-      bodyType: 'SUV',
-      priceIncludesVat: null,
-    }),
-  ),
+  vatIncludedPriceSubtitle(withVatFlag({
+    id: kia.id,
+    slug: kia.slug,
+    make: kia.make,
+    bodyType: 'SUV',
+    priceIncludesVat: null,
+  })),
   'm/VSK',
+)
+
+const maxus: VatPriceFields & { model: string; price_isk: number } = {
+  id: 'c1cebbb5-0a1a-496a-9ef7-19953444e84e',
+  slug: 'maxus-deliver-9-l2h2-c1cebb',
+  make: 'Maxus',
+  model: 'Deliver 9',
+  body_type: 'Sendibíll',
+  price_isk: 4690000,
+}
+const maxusDetail = withVatFlag(maxus)
+assert.equal(maxusDetail.price_includes_vat, undefined)
+assert.equal(maxusDetail.price_isk, 4690000)
+assert.equal(vatIncludedPriceSubtitle(maxusDetail), '+ VSK')
+assert.equal(
+  vatIncludedPriceSubtitle(withVatFlag({
+    id: maxus.id,
+    slug: maxus.slug,
+    make: maxus.make,
+    bodyType: 'Sendibíll',
+    priceIncludesVat: null,
+  })),
+  '+ VSK',
 )
 
 assert.equal(
