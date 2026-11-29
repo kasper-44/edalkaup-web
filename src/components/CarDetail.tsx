@@ -13,7 +13,7 @@ import { listingRibbonKinds } from '@/lib/listingRibbon'
 import { publicCarSlug } from '@/lib/carPath'
 import { vehicleTitle } from '@/lib/listingSeo'
 import { priceReduction } from '@/lib/priceReduction'
-import { vatIncludedPriceSubtitle } from '@/lib/priceVat'
+import { vatIncludedPriceSubtitle, withVatFlag } from '@/lib/priceVat'
 import { formatIskNumber } from '@/lib/formatIsk'
 import { DEALER_SAME_AS, SITE_ORIGIN } from '@/lib/site'
 import { expectedArrivalLabel, isInTransit } from '@/lib/transit'
@@ -54,7 +54,7 @@ export default function CarDetail({ car }: { car: any }) {
   const reduction = priceReduction(car)
   const arrival = inTransit ? expectedArrivalLabel(car.expected_arrival) : null
   const listingUrl = `${SITE_ORIGIN}/bilar/${publicCarSlug(car)}`
-  const vatSubtitle = car.price_isk > 0 ? vatIncludedPriceSubtitle(car) : null
+  const vatSubtitle = car.price_isk > 0 ? vatIncludedPriceSubtitle(withVatFlag(car)) : null
   const description = listingCopy(car.description_is)
   const savedThis = saved.includes(car.id)
 

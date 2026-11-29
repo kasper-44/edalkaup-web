@@ -186,7 +186,7 @@ export async function PATCH(req: Request) {
     if (!parsed.ok) {
       return NextResponse.json({ error: 'Ógilt price_includes_vat' }, { status: 400 })
     }
-    // null restores the body-type default (passenger cars «m/VSK», sendibílar «+ VSK»).
+    // null clears the flag so the listing shows no VSK line.
     update.price_includes_vat = parsed.value
   }
   if (specs_verified !== undefined) update.specs_verified = Boolean(specs_verified)
@@ -379,12 +379,15 @@ export async function POST(req: Request) {
     specs_verified,
   }
 
+  // Always write the column so a database default of true cannot sneak in.
   if ('price_includes_vat' in body) {
     const parsed = parsePriceIncludesVat(body.price_includes_vat)
     if (!parsed.ok) {
       return NextResponse.json({ error: 'Ógilt price_includes_vat' }, { status: 400 })
     }
     row.price_includes_vat = parsed.value
+  } else {
+    row.price_includes_vat = null
   }
   if ('in_transit' in body) {
     const parsed = parseInTransit(body.in_transit)

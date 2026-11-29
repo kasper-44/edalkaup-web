@@ -56,7 +56,7 @@ assert.equal(offers[1].miles, 10218)
 assert.equal(leadLine(offers), 'Lítið ekinn, óskráður á Íslandi.')
 assert.equal(
   directAnswer(offers),
-  'Já, GMC Sierra EV Denali Max Range er til sölu hjá Eðalkaup. Í boði eru tveir lítið eknir bílar, báðir óskráðir á Íslandi: 2026 í Deep Ocean Metallic, ekinn 18.248 km, á 16.890.000 kr. með VSK, og 2025 í hvítum lit, ekinn 16.444 km, á 16.590.000 kr. með VSK. Kaupandi tekur fullan styrk frá orkusjóði. Hringdu í 699 2011.',
+  'Já, GMC Sierra EV Denali Max Range er til sölu hjá Eðalkaup. Í boði eru tveir lítið eknir bílar, báðir óskráðir á Íslandi: 2026 í Deep Ocean Metallic, ekinn 18.248 km, á 16.890.000 kr., og 2025 í hvítum lit, ekinn 16.444 km, á 16.590.000 kr. Kaupandi tekur fullan styrk frá orkusjóði. Hringdu í 699 2011.',
 )
 assert.equal(/ný/i.test(directAnswer(offers)), false)
 
@@ -75,7 +75,7 @@ assert.equal(
 )
 assert.equal(
   faq[2].answer,
-  '2026 í Deep Ocean Metallic er á 16.890.000 kr. með VSK. 2025 í hvítum lit er á 16.590.000 kr. með VSK. Þetta er auglýst verð á síðunni. Í báðum auglýsingum stendur að kaupandi taki fullan styrk frá orkusjóði.',
+  '2026 í Deep Ocean Metallic er á 16.890.000 kr. 2025 í hvítum lit er á 16.590.000 kr. Þetta er auglýst verð á síðunni. Í báðum auglýsingum stendur að kaupandi taki fullan styrk frá orkusjóði.',
 )
 assert.equal(faq[3].answer.includes('478 mílur'), true)
 assert.equal(faq[3].answer.includes('769 km'), true)
@@ -97,8 +97,11 @@ assert.deepEqual(labels, [
   'Tenglar',
 ])
 const spec = JSON.stringify(specRows(offers))
-assert.equal(spec.includes('16.890.000 kr. m/VSK'), true)
-assert.equal(spec.includes('16.590.000 kr. m/VSK'), true)
+assert.equal(spec.includes('16.890.000 kr. m/VSK'), false)
+assert.equal(spec.includes('16.590.000 kr. m/VSK'), false)
+assert.equal(spec.includes('16.890.000 kr.'), true)
+assert.equal(spec.includes('16.590.000 kr.'), true)
+assert.equal(faq[4].answer.includes('VSK er ekki merktur'), true)
 assert.equal(spec.includes('18.248 km (11.339 mílur)'), true)
 assert.equal(spec.includes('16.444 km (10.218 mílur)'), true)
 assert.equal(spec.includes('Summit White'), false)

@@ -92,6 +92,11 @@ function prosePrice(offer: SierraOffer): string {
   return amount
 }
 
+function prosePriceSentence(offer: SierraOffer): string {
+  const price = prosePrice(offer)
+  return price.endsWith('.') ? price : `${price}.`
+}
+
 export function tablePrice(offer: SierraOffer): string {
   const amount = formatIsk(offer.price)
   return offer.vatLabel ? `${amount} ${offer.vatLabel}` : amount
@@ -202,7 +207,7 @@ export function directAnswer(offers: SierraOffer[]): string {
     .map((offer) => `${offer.year} í ${colourPhrase(offer.color)}, ekinn ${formatIskNumber(offer.km)} km, á ${prosePrice(offer)}`)
     .join(', og ')
   const grant = offers.every((offer) => offer.grant) ? ' Kaupandi tekur fullan styrk frá orkusjóði.' : ''
-  return `Já, GMC Sierra EV Denali Max Range er til sölu hjá Eðalkaup. ${frame}${joined}.${grant} ${phone}`
+  return `Já, GMC Sierra EV Denali Max Range er til sölu hjá Eðalkaup. ${frame}${joined}${joined.endsWith('.') ? '' : '.'}${grant} ${phone}`
 }
 
 function availabilityAnswer(offers: SierraOffer[]): string {
@@ -246,7 +251,7 @@ function notNewAnswer(offers: SierraOffer[]): string {
 }
 
 function priceAnswer(offers: SierraOffer[]): string {
-  const lines = offers.map((offer) => `${offer.year} í ${colourPhrase(offer.color)} er á ${prosePrice(offer)}.`)
+  const lines = offers.map((offer) => `${offer.year} í ${colourPhrase(offer.color)} er á ${prosePriceSentence(offer)}`)
   const grant = offers.every((offer) => offer.grant)
     ? offers.length === 2
       ? ' Í báðum auglýsingum stendur að kaupandi taki fullan styrk frá orkusjóði.'
@@ -257,16 +262,20 @@ function priceAnswer(offers: SierraOffer[]): string {
 
 function vatAnswer(offers: SierraOffer[]): string {
   const withVat = offers.every((offer) => offer.vatLabel === 'm/VSK')
+  const plusVat = offers.every((offer) => offer.vatLabel === '+ VSK')
+  const unlabeled = offers.every((offer) => !offer.vatLabel)
   const unregistered = offers.every((offer) => offer.unregistered)
-  if (offers.length === 2 && withVat && unregistered) {
-    return 'Já, auglýst verð er með VSK. Bílarnir eru merktir óskráðir, svo íslensk skráning er ekki lokið. Upphæð skráningargjalda er ekki sett fram hér.'
-  }
-  if (offers.length === 1 && withVat && unregistered) {
-    return 'Já, auglýst verð er með VSK. Bíllinn er merktur óskráður, svo íslensk skráning er ekki lokið. Upphæð skráningargjalda er ekki sett fram hér.'
-  }
-  if (withVat) return 'Já, auglýst verð er með VSK. Upphæð skráningargjalda er ekki sett fram hér.'
-  if (unregistered) return 'Bílarnir eru merktir óskráðir, svo íslensk skráning er ekki lokið. Upphæð skráningargjalda er ekki sett fram hér.'
-  return 'Upphæð skráningargjalda er ekki sett fram hér.'
+  const registration = unregistered
+    ? offers.length === 1
+      ? ' Bíllinn er merktur óskráður, svo íslensk skráning er ekki lokið.'
+      : ' Bílarnir eru merktir óskráðir, svo íslensk skráning er ekki lokið.'
+    : ''
+  const fees = ' Upphæð skráningargjalda er ekki sett fram hér.'
+  if (withVat) return `Já, auglýst verð er með VSK.${registration}${fees}`
+  if (plusVat) return `Auglýst verð er án VSK; VSK bætist við.${registration}${fees}`
+  if (unlabeled) return `VSK er ekki merktur við verðið á þessum auglýsingum.${registration}${fees}`
+  if (unregistered) return `${registration.trim()}${fees}`
+  return fees.trim()
 }
 
 function rangeAnswer(): string {
