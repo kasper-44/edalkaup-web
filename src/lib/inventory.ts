@@ -14,9 +14,11 @@ export function normalizeSearch(value: string): string {
 }
 export function fuelLabel(value: string): string {
   const fuel = normalizeSearch(value)
-  if (/plug|phev|tengil/.test(fuel)) return 'Tengiltvinn'
-  if (/hybrid|tvinn/.test(fuel) || (/electric|rafmagn/.test(fuel) && /gas|petrol|bensin/.test(fuel))) return 'Tvinn'
-  if (/electric|rafmagn|^ev$/.test(fuel)) return 'Rafmagn'
+  const electric = /electric|rafmagn/.test(fuel)
+  // Diesel plus electric is the plug-in label. It has to win before a bare "rafmagn" match.
+  if (/plug|phev|tengil/.test(fuel) || (electric && /diesel|dis[ei]l/.test(fuel))) return 'Tengiltvinn'
+  if (/hybrid|tvinn/.test(fuel) || (electric && /gas|petrol|bensin/.test(fuel))) return 'Tvinn'
+  if (electric || /^ev$/.test(fuel)) return 'Rafmagn'
   if (/diesel|dis[ei]l/.test(fuel)) return 'Dísil'
   if (/gas|petrol|bensin/.test(fuel)) return 'Bensín'
   return value || 'Ótilgreint'
