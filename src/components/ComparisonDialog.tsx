@@ -6,7 +6,7 @@ import type { Car } from '@/data/cars'
 import { formatMileage, formatPrice } from '@/data/cars'
 import { vehicleTitle } from '@/lib/listingSeo'
 import { fuelLabel } from '@/lib/inventory'
-import { vatIncludedPriceSubtitle } from '@/lib/priceVat'
+import { vatIncludedPriceSubtitle, withVatFlag } from '@/lib/priceVat'
 
 export default function ComparisonDialog({ cars, open, onClose }: { cars: Car[]; open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -16,7 +16,7 @@ export default function ComparisonDialog({ cars, open, onClose }: { cars: Car[];
   }, [open])
   const rows: { label: string; value: (car: Car) => string }[] = [
     { label: 'Verð', value: (car) => formatPrice(car.price) },
-    { label: 'Virðisaukaskattur', value: (car) => car.price > 0 ? vatIncludedPriceSubtitle(car) || 'Ótilgreint' : 'Ótilgreint' },
+    { label: 'Virðisaukaskattur', value: (car) => car.price > 0 ? vatIncludedPriceSubtitle(withVatFlag(car)) || 'Ótilgreint' : 'Ótilgreint' },
     { label: 'Árgerð', value: (car) => String(car.year) },
     { label: 'Akstur', value: (car) => formatMileage(car.mileage) },
     { label: 'Eldsneyti', value: (car) => fuelLabel(car.fuelType) },

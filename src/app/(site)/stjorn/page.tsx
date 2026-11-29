@@ -683,12 +683,12 @@ export default function AdminPage() {
                               }
                               className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 text-slate-900 border border-black/10 outline-none focus:border-amber-500"
                             >
-                              <option value="">Sjálfgefið</option>
+                              <option value="">Sjálfgefið — engin VSK-lína</option>
                               <option value="true">Já — m/VSK</option>
-                              <option value="false">Nei</option>
+                              <option value="false">Nei — + VSK (verð án VSK)</option>
                             </select>
                             <span className="block text-xs text-slate-400 mt-1">
-                              Sjálfgefið: fólksbílar sýna «m/VSK», sendibílar «+ VSK». «Nei» felur línuna.
+                              Sjálfgefið er engin VSK-lína. Veldu «Já» til að sýna m/VSK, eða «Nei» til að sýna + VSK.
                             </span>
                           </label>
                           <label className="block text-sm">

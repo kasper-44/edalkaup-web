@@ -11,6 +11,7 @@ const empty = {
   year: String(new Date().getFullYear()),
   trim: '',
   price_isk: '',
+  price_includes_vat: '' as '' | 'true' | 'false',
   mileage_km: '',
   colour: '',
   engine: '',
@@ -80,11 +81,13 @@ export default function NewCarPage() {
         }
       }
 
-      const { in_transit, expected_arrival, goLive, ...fields } = form
+      const { in_transit, expected_arrival, goLive, price_includes_vat, ...fields } = form
       const payload = {
         ...fields,
         year: Number(form.year),
         price_isk: Number(form.price_isk) || 0,
+        price_includes_vat:
+          price_includes_vat === 'true' ? true : price_includes_vat === 'false' ? false : null,
         mileage_km: form.mileage_km === '' ? null : Number(form.mileage_km),
         doors: form.doors === '' ? null : Number(form.doors),
         seats: form.seats === '' ? null : Number(form.seats),
@@ -163,7 +166,19 @@ export default function NewCarPage() {
           {field('Gerð', 'model')}
           {field('Útgáfa / trim', 'trim')}
           {field('Árgerð', 'year')}
-          {field('Verð (ISK, án VSK)', 'price_isk')}
+          {field('Verð (ISK)', 'price_isk')}
+          <label className="block text-sm">
+            <span className="text-slate-400">Verð með VSK</span>
+            <select
+              value={form.price_includes_vat}
+              onChange={(e) => set('price_includes_vat', e.target.value)}
+              className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-800 text-white border border-white/10"
+            >
+              <option value="">Sjálfgefið — engin VSK-lína</option>
+              <option value="true">Já — m/VSK</option>
+              <option value="false">Nei — + VSK (verð án VSK)</option>
+            </select>
+          </label>
           {field('Akstur (km)', 'mileage_km')}
           {field('Litur', 'colour')}
           {field('Vél', 'engine')}
