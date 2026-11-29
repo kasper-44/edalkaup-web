@@ -28,12 +28,44 @@ function foldIcelandic(value: string): string {
 }
 
 export type VatPriceFields = {
+  id?: string | null
+  slug?: string | null
   body_type?: string | null
   bodyType?: string | null
   price_includes_vat?: boolean | null
   priceIncludesVat?: boolean | null
   vat_included?: boolean | null
   vatIncluded?: boolean | null
+}
+
+/**
+ * Do not print a VSK subtitle under the price.
+ *
+ * Keyed by the listing's stable public id: the first 6 hex characters of the
+ * car UUID, which is also the suffix of `/bilar/<slug>`. The only entry is
+ * the Dacia Duster Expression Hybrid AWD (`374074`,
+ * `/bilar/dacia-duster-expression-hybrid-awd-374074`). VSK does not apply to
+ * that car. The full slug is accepted as well so a card that only has the
+ * path still matches.
+ *
+ * This does not read, write, or reinterpret `price_includes_vat`. That flag
+ * keeps its current values and meaning for every car, including this one.
+ *
+ * TODO: move this onto the car record (for example `hide_vat_label`) when a
+ * column can be added without a schema migration. The live `cars` table has
+ * no such column, and storing it would also need an admin API change.
+ */
+const HIDE_VAT_LABEL_SHORT_IDS = new Set(['374074'])
+const HIDE_VAT_LABEL_SLUGS = new Set(['dacia-duster-expression-hybrid-awd-374074'])
+
+function hidesVatLabel(car: VatPriceFields): boolean {
+  const id = (car.id || '').trim().toLowerCase()
+  const slug = (car.slug || '').trim().toLowerCase()
+  const shortIdMatch = id.length >= 6 && HIDE_VAT_LABEL_SHORT_IDS.has(id.slice(0, 6))
+  const slugMatch = slug.length > 0 && (HIDE_VAT_LABEL_SLUGS.has(slug) || /(?:^|-)374074$/.test(slug))
+  // When both identifiers are present they must agree, so another car is unchanged.
+  if (id && slug) return shortIdMatch && slugMatch
+  return shortIdMatch || slugMatch
 }
 
 function vatIncludedFlag(car: VatPriceFields): boolean | null {
@@ -54,8 +86,11 @@ export function withVatFlag<T extends VatPriceFields & { id?: string | null }>(c
  * Passenger cars keep «m/VSK». Sendibíll / vans show «+ VSK» (VAT on top of
  * the listed price). An explicit false flag hides the line for every body type.
  * An explicit true flag forces «m/VSK», including on a van.
+ * `hidesVatLabel` is a separate template override for listed cars and does not
+ * change those flag rules or the stored flag.
  */
 export function vatIncludedPriceSubtitle(car: VatPriceFields): string | null {
+  if (hidesVatLabel(car)) return null
   const flag = vatIncludedFlag(car)
   if (flag === true) return 'm/VSK'
   if (flag === false) return null

@@ -89,4 +89,84 @@ for (const [id, body, subtitle] of KEEP_VSK) {
   )
 }
 
+const DUSTER_ID = '3740743b-86e6-4efe-8da1-14ea7049189e'
+const DUSTER_SLUG = 'dacia-duster-expression-hybrid-awd-374074'
+const DUSTER_PRICE = 6690000
+
+const dusterRow: VatPriceFields & { price_isk: number } = {
+  id: DUSTER_ID,
+  body_type: 'SUV',
+  price_isk: DUSTER_PRICE,
+}
+const dusterDetail = withVatFlag(dusterRow)
+assert.equal(dusterDetail.price_includes_vat, undefined)
+assert.equal(dusterDetail.price_isk, DUSTER_PRICE)
+assert.equal(dusterRow.price_isk, DUSTER_PRICE)
+assert.equal(vatIncludedPriceSubtitle(dusterDetail), null)
+
+const dusterCardInput = {
+  id: DUSTER_ID,
+  slug: DUSTER_SLUG,
+  bodyType: 'SUV',
+  priceIncludesVat: null as boolean | null,
+  price: DUSTER_PRICE,
+}
+const dusterCard = withVatFlag(dusterCardInput)
+assert.equal(dusterCard.priceIncludesVat, null)
+assert.equal(dusterCard.price, DUSTER_PRICE)
+assert.equal(dusterCardInput.price, DUSTER_PRICE)
+assert.equal(vatIncludedPriceSubtitle(dusterCard), null)
+
+const dusterShortId = {
+  id: '374074',
+  slug: DUSTER_SLUG,
+  body_type: 'SUV',
+  price_isk: DUSTER_PRICE,
+}
+assert.equal(vatIncludedPriceSubtitle(dusterShortId), null)
+assert.equal(dusterShortId.price_isk, DUSTER_PRICE)
+
+const dusterExplicit = {
+  id: DUSTER_ID,
+  slug: DUSTER_SLUG,
+  body_type: 'SUV',
+  price_includes_vat: true as const,
+  price_isk: DUSTER_PRICE,
+}
+assert.equal(vatIncludedPriceSubtitle(dusterExplicit), null)
+assert.equal(dusterExplicit.price_includes_vat, true)
+assert.equal(dusterExplicit.price_isk, DUSTER_PRICE)
+assert.equal(withVatFlag(dusterExplicit).price_includes_vat, true)
+
+const normalSuvInput: VatPriceFields & { price_isk: number } = {
+  id: '43e038aa-1111-4222-8333-444455556666',
+  slug: 'volvo-xc60-t8-black-edition-plus-awd-43e038',
+  body_type: 'SUV',
+  price_isk: 11480000,
+}
+const normalSuv = withVatFlag(normalSuvInput)
+assert.equal(normalSuv.price_includes_vat, undefined)
+assert.equal(normalSuv.price_isk, 11480000)
+assert.equal(vatIncludedPriceSubtitle(normalSuv), 'm/VSK')
+assert.equal(
+  vatIncludedPriceSubtitle(
+    withVatFlag({
+      id: '43e038aa-1111-4222-8333-444455556666',
+      slug: 'volvo-xc60-t8-black-edition-plus-awd-43e038',
+      bodyType: 'SUV',
+      priceIncludesVat: null,
+    }),
+  ),
+  'm/VSK',
+)
+
+assert.equal(
+  vatIncludedPriceSubtitle({
+    id: '3740753b-86e6-4efe-8da1-14ea7049189e',
+    slug: 'other-suv-374075',
+    body_type: 'SUV',
+  }),
+  'm/VSK',
+)
+
 console.log('priceVat tests passed')
