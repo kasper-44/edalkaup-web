@@ -169,4 +169,48 @@ assert.equal(
   'm/VSK',
 )
 
+const VOLVO_IDS_FROM_MAIN: ReadonlyArray<readonly [string, number]> = [
+  ['6edf6691-4d60-4dd9-884f-2e6c1c0859b8', 4790000],
+  ['43e03876-51f3-4ae7-8e59-b0cef11bca9a', 11480000],
+  ['29697a67-a730-4120-8e1b-449541243557', 10890000],
+  ['1281d3c0-2386-45f6-868c-46080d9ac8bc', 16990000],
+  ['6a381e69-fe7c-4d1c-82c5-d567691f9ac1', 1],
+  ['f6cdfa88-ccdd-4e80-a536-b5e5eba96dd2', 1],
+  ['38b2d292-c6b6-4c20-b0a4-a9db1ee75cb5', 1],
+  ['37995920-95f9-4c92-9eb8-526474adf8e5', 1],
+  ['3fe233e6-b914-4cdf-868f-2acfa87884c4', 1],
+  ['5c85cadc-73a8-4c6f-a03e-558854cab75c', 1],
+  ['5c6dbaee-f9d6-4c48-b9e9-7542c4bd9f70', 1],
+  ['621a10e0-603f-4087-beef-0d33f7739582', 1],
+  ['3b182899-468a-44b0-aabf-ed993b63301f', 1],
+]
+
+for (const [id, price] of VOLVO_IDS_FROM_MAIN) {
+  const row = { id, body_type: 'SUV', price_isk: price }
+  const detail = withVatFlag(row)
+  assert.equal(detail.price_isk, price)
+  assert.equal(row.price_isk, price)
+  assert.equal(vatIncludedPriceSubtitle(detail), null)
+}
+
+const kiaInput: VatPriceFields & { price_isk: number } = {
+  id: 'ffdac3fc-0103-47b5-a4b8-7adcd1aaaa55',
+  body_type: 'SUV',
+  price_isk: 8290000,
+}
+const kia = withVatFlag(kiaInput)
+assert.equal(kia.price_includes_vat, undefined)
+assert.equal(kia.price_isk, 8290000)
+assert.equal(vatIncludedPriceSubtitle(kia), 'm/VSK')
+
+const maxusInput: VatPriceFields & { price_isk: number } = {
+  id: 'c1cebbb5-0a1a-496a-9ef7-19953444e84e',
+  body_type: 'Sendibíll',
+  price_isk: 4690000,
+}
+const maxus = withVatFlag(maxusInput)
+assert.equal(maxus.price_includes_vat, undefined)
+assert.equal(maxus.price_isk, 4690000)
+assert.equal(vatIncludedPriceSubtitle(maxus), '+ VSK')
+
 console.log('priceVat tests passed')
