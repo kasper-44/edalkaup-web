@@ -17,6 +17,20 @@ const PRICE_EXCLUDES_VAT_IDS = new Set([
   'bb6f7c44-2505-4149-acda-d9812988a623',
   '4811327a-7a7b-4f98-82c3-538a319c14f1',
   'ad089135-52d8-4af6-8f8a-1d9de8e96242',
+  // Volvo: Kasper asked 2026-11-30 to hide the VSK line on every Volvo (live + drafts).
+  '6edf6691-4d60-4dd9-884f-2e6c1c0859b8',
+  '43e03876-51f3-4ae7-8e59-b0cef11bca9a',
+  '29697a67-a730-4120-8e1b-449541243557',
+  '1281d3c0-2386-45f6-868c-46080d9ac8bc',
+  '6a381e69-fe7c-4d1c-82c5-d567691f9ac1',
+  'f6cdfa88-ccdd-4e80-a536-b5e5eba96dd2',
+  '38b2d292-c6b6-4c20-b0a4-a9db1ee75cb5',
+  '37995920-95f9-4c92-9eb8-526474adf8e5',
+  '3fe233e6-b914-4cdf-868f-2acfa87884c4',
+  '5c85cadc-73a8-4c6f-a03e-558854cab75c',
+  '5c6dbaee-f9d6-4c48-b9e9-7542c4bd9f70',
+  '621a10e0-603f-4087-beef-0d33f7739582',
+  '3b182899-468a-44b0-aabf-ed993b63301f',
 ])
 
 function foldIcelandic(value: string): string {
