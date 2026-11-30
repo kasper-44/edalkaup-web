@@ -37,6 +37,7 @@ export default function CarCard({ car, priority = false, actions }: CarCardProps
       ? vatIncludedPriceSubtitle(
           withVatFlag({
             id: car.id,
+            make: car.make,
             bodyType: car.bodyType,
             priceIncludesVat: car.priceIncludesVat,
           }),

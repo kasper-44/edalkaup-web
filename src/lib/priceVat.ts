@@ -8,6 +8,10 @@ const COMMERCIAL_VAN_BODY_TYPES = new Set(['sendibill', 'van', 'commercial van']
  * Includes the Grenadier, five live listings, and the Hilux draft. The Hilux
  * is a pickup, which would otherwise keep «m/VSK». Other pickups stay on the
  * body-type default.
+ *
+ * The Volvo ids below stay as a backup for those rows. Any other Volvo is
+ * covered by the make check in `vatIncludedPriceSubtitle`. A stored
+ * `price_includes_vat` boolean still wins over both.
  */
 const PRICE_EXCLUDES_VAT_IDS = new Set([
   '0678ccc0-da40-4524-9835-d6998911dd16',
@@ -42,12 +46,18 @@ function foldIcelandic(value: string): string {
 }
 
 export type VatPriceFields = {
+  make?: string | null
   body_type?: string | null
   bodyType?: string | null
   price_includes_vat?: boolean | null
   priceIncludesVat?: boolean | null
   vat_included?: boolean | null
   vatIncluded?: boolean | null
+}
+
+/** Volvo listings omit the VAT line. Match the make only. */
+function makeIsVolvo(car: VatPriceFields): boolean {
+  return (car.make || '').trim().toLowerCase() === 'volvo'
 }
 
 function vatIncludedFlag(car: VatPriceFields): boolean | null {
@@ -73,6 +83,7 @@ export function vatIncludedPriceSubtitle(car: VatPriceFields): string | null {
   const flag = vatIncludedFlag(car)
   if (flag === true) return 'm/VSK'
   if (flag === false) return null
+  if (makeIsVolvo(car)) return null
 
   const body = foldIcelandic(car.body_type || car.bodyType || '')
   if (COMMERCIAL_VAN_BODY_TYPES.has(body)) return '+ VSK'
