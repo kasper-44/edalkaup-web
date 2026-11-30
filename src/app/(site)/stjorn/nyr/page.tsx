@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AutoGrowTextarea from '@/components/AutoGrowTextarea'
+import { parseYoutubeUrl } from '@/lib/youtube'
 
 const empty = {
   title: '',
@@ -26,6 +27,7 @@ const empty = {
   towing_kg: '',
   description_is: '',
   expected_arrival: '',
+  youtube_url: '',
   in_transit: false,
   goLive: true,
 }
@@ -61,6 +63,11 @@ export default function NewCarPage() {
     setBusy(true)
     const secret = (typeof window !== 'undefined' && localStorage.getItem('edalkaup_admin_pw')) || pw
     try {
+      const youtube = form.youtube_url.trim()
+      if (youtube && !parseYoutubeUrl(youtube).ok) {
+        throw new Error('Ógild YouTube slóð. Notaðu watch, youtu.be eða shorts.')
+      }
+
       let images: string[] = []
       if (files.length) {
         const folder = `${form.make}-${form.model}-${form.trim}`.replace(/\s+/g, '-')
@@ -80,7 +87,9 @@ export default function NewCarPage() {
         }
       }
 
-      const { in_transit, expected_arrival, goLive, ...fields } = form
+      const { in_transit, expected_arrival, youtube_url, goLive, ...fields } = form
+      // Blank stays off the insert so a new car still saves before schema_update_8.sql.
+      void youtube_url
       const payload = {
         ...fields,
         year: Number(form.year),
@@ -95,6 +104,7 @@ export default function NewCarPage() {
         images,
         ...(in_transit ? { in_transit: true } : {}),
         ...(expected_arrival.trim() ? { expected_arrival: expected_arrival.trim() } : {}),
+        ...(youtube ? { youtube_url: youtube } : {}),
         price_verified: true,
         specs_verified: true,
         status: goLive ? 'live' : 'draft',
@@ -225,6 +235,19 @@ export default function NewCarPage() {
             className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-800 text-white border border-white/10"
           />
           <span className="block text-xs text-slate-500 mt-1">Valfrjálst. Birtist sem «Væntanlegur: nóv 2026».</span>
+        </label>
+
+        <label className="block text-sm mb-4">
+          <span className="text-slate-400">YouTube slóð (valfrjálst)</span>
+          <input
+            value={form.youtube_url}
+            placeholder="https://www.youtube.com/watch?v=…"
+            onChange={(e) => set('youtube_url', e.target.value)}
+            className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-800 text-white border border-white/10"
+          />
+          <span className="block text-xs text-slate-500 mt-1">
+            watch, youtu.be eða shorts. Tómt sýnir ekkert myndband.
+          </span>
         </label>
 
         <label className="flex items-center gap-2 mb-4 text-sm">

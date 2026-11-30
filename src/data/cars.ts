@@ -35,6 +35,8 @@ export interface Car {
   featured: boolean
   images: string[]
   videoUrl?: string
+  /** YouTube review video id. Absent when the listing has no review. */
+  youtubeVideoId?: string | null
   description: string
   features: string[]
   createdAt: string

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin, isAuthorized } from '@/lib/supabaseAdmin'
 import { revalidatePublicCatalog } from '@/lib/revalidateCatalog'
+import { isMissingYoutubeColumn, omitYoutubeIfColumnMissing, parseYoutubeUrl } from '@/lib/youtube'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +47,36 @@ function parseExpectedArrival(value: unknown): { ok: true; value: string | null 
   return { ok: true, value: text }
 }
 
+function youtubeColumnMissingResponse() {
+  return NextResponse.json(
+    {
+      error:
+        'YouTube-dálkurinn er ekki til enn. Keyrðu scripts/schema_update_8.sql í Supabase áður en myndband er vistað.',
+    },
+    { status: 503 },
+  )
+}
+
+/** Write a car row. A missing youtube_url column is empty: clearing it is skipped, setting it is refused. */
+async function persistCar(
+  row: Record<string, unknown>,
+  run: (payload: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>,
+): Promise<{ data: unknown; errorResponse: NextResponse | null }> {
+  let result = await run(row)
+  if (result.error && isMissingYoutubeColumn(result.error)) {
+    const decision = omitYoutubeIfColumnMissing(row, result.error)
+    if (decision.reject) return { data: null, errorResponse: youtubeColumnMissingResponse() }
+    if (decision.retry) {
+      if (Object.keys(decision.row).length === 0) return { data: null, errorResponse: null }
+      result = await run(decision.row)
+    }
+  }
+  if (result.error) {
+    return { data: null, errorResponse: NextResponse.json({ error: result.error.message }, { status: 500 }) }
+  }
+  return { data: result.data, errorResponse: null }
+}
+
 function parseOptionalNumber(
   value: unknown,
 ): { ok: true; value: number | null } | { ok: false } {
@@ -60,7 +91,7 @@ function parseOptionalNumber(
 //         description_is?, seats?, doors?, colour?, exterior_colour?, interior_colour?,
 //         year?, range_km?, mileage_km?, battery_kwh?, horsepower_hp?, towing_kg?,
 //         drivetrain?, transmission?, fuel_type?, body_type?, engine?, vin?,
-//         in_transit?, expected_arrival?, price_reduced?, previous_price_isk? }
+//         in_transit?, expected_arrival?, price_reduced?, previous_price_isk?, youtube_url? }
 export async function PATCH(req: Request) {
   if (!isAuthorized(req)) {
     return NextResponse.json({ error: 'Óheimilt' }, { status: 401 })
@@ -100,6 +131,7 @@ export async function PATCH(req: Request) {
     expected_arrival,
     price_reduced,
     previous_price_isk,
+    youtube_url,
   } = body
   if (!id) {
     return NextResponse.json({ error: 'Vantar id' }, { status: 400 })
@@ -159,6 +191,11 @@ export async function PATCH(req: Request) {
     const parsed = parseExpectedArrival(expected_arrival)
     if (!parsed.ok) return NextResponse.json({ error: 'Væntanleg komu er of löng' }, { status: 400 })
     update.expected_arrival = parsed.value
+  }
+  if (youtube_url !== undefined) {
+    const parsed = parseYoutubeUrl(youtube_url)
+    if (!parsed.ok) return NextResponse.json({ error: 'Ógild YouTube slóð' }, { status: 400 })
+    update.youtube_url = parsed.id
   }
 
   if (price_isk !== undefined) {
@@ -251,17 +288,19 @@ export async function PATCH(req: Request) {
     }
   }
 
-  const { data, error } = await supabaseAdmin
-    .from('cars')
-    .update(update)
-    .eq('id', id)
-    .select()
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  const saved = await persistCar(update, (payload) =>
+    supabaseAdmin.from('cars').update(payload).eq('id', id).select(),
+  )
+  if (saved.errorResponse) return saved.errorResponse
+  const updated = Array.isArray(saved.data) ? saved.data[0] : null
+  if (updated) {
+    revalidatePublicCatalog()
+    return NextResponse.json({ car: updated })
   }
+  const current = await supabaseAdmin.from('cars').select('*').eq('id', id).maybeSingle()
+  if (current.error) return NextResponse.json({ error: current.error.message }, { status: 500 })
   revalidatePublicCatalog()
-  return NextResponse.json({ car: data?.[0] })
+  return NextResponse.json({ car: current.data })
 }
 
 // DELETE /api/admin/cars  -> permanently delete cars
@@ -396,11 +435,16 @@ export async function POST(req: Request) {
     if (!parsed.ok) return NextResponse.json({ error: 'Væntanleg komu er of löng' }, { status: 400 })
     row.expected_arrival = parsed.value
   }
-
-  const { data, error } = await supabaseAdmin.from('cars').insert(row).select()
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  if ('youtube_url' in body) {
+    const parsed = parseYoutubeUrl(body.youtube_url)
+    if (!parsed.ok) return NextResponse.json({ error: 'Ógild YouTube slóð' }, { status: 400 })
+    // Omit a blank value so creating a car still works before schema_update_8.sql.
+    if (parsed.id) row.youtube_url = parsed.id
   }
+
+  const saved = await persistCar(row, (payload) => supabaseAdmin.from('cars').insert(payload).select())
+  if (saved.errorResponse) return saved.errorResponse
   revalidatePublicCatalog()
-  return NextResponse.json({ car: data?.[0] }, { status: 201 })
+  const created = Array.isArray(saved.data) ? saved.data[0] : null
+  return NextResponse.json({ car: created }, { status: 201 })
 }

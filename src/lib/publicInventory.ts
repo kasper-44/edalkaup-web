@@ -7,6 +7,7 @@ import { orderByNewestListing } from '@/lib/publicCarOrder'
 import { adaptCar } from '@/lib/adaptPublicCar'
 import { comparePriceReducedFirst } from '@/lib/priceReduction'
 import { withVatFlag } from '@/lib/priceVat'
+import { withPublicYoutube } from '@/lib/youtube'
 
 export function publicImages(row: { images?: unknown; images_original?: unknown }): string[] {
   const images = Array.isArray(row.images) && row.images.length ? row.images : row.images_original
@@ -22,8 +23,10 @@ export const PUBLIC_CATALOG_REVALIDATE = 300
 async function loadPublicRows(): Promise<any[]> {
   const { data, error } = await orderByNewestListing(supabase.from('cars').select('*').eq('status', 'live'))
   if (error) throw new Error('Ekki tókst að sækja bíla til sölu.')
+  // youtube_url is added by scripts/schema_update_8.sql. select('*') omits a
+  // column that is not there yet; withPublicYoutube leaves that row unchanged.
   return (data || [])
-    .map((row: any) => ({ ...withVatFlag(row), images: publicImages(row) }))
+    .map((row: any) => withPublicYoutube({ ...withVatFlag(row), images: publicImages(row) }))
     .filter((row: any) => row.images.length > 0)
     .sort(comparePriceReducedFirst)
 }
