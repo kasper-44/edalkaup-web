@@ -12,6 +12,20 @@ export const SORTS: InventorySort[] = ['newest', 'price-low', 'price-high', 'yea
 export function normalizeSearch(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ð/g, 'd').replace(/þ/g, 'th')
 }
+
+/** Slug for /bilar/framleidandi/[brand]. Shared by the page, the homepage links, and the sitemap. */
+export function brandSlug(make: string): string {
+  return normalizeSearch(make).replace(/\s+/g, '-')
+}
+
+export function carsForBrand<T extends { make: string }>(cars: T[], brand: string): T[] {
+  return cars.filter((car) => brandSlug(car.make) === brand)
+}
+
+/** One path per make, in first-seen order. Makes with no public car are absent. */
+export function brandPaths(makes: string[]): string[] {
+  return [...new Set(makes.map((make) => `/bilar/framleidandi/${brandSlug(make)}`))]
+}
 export function fuelLabel(value: string): string {
   const fuel = normalizeSearch(value)
   if (/plug|phev|tengil/.test(fuel)) return 'Tengiltvinn'
