@@ -1,3 +1,5 @@
+import { canonicalYoutubeInput, parseYoutubeUrl, readYoutubeVideoId } from '@/lib/youtube'
+
 export interface Car {
   id: string
   title: string
@@ -38,6 +40,8 @@ export interface Car {
   specs_verified: boolean
   in_transit?: boolean | null
   expected_arrival?: string | null
+  /** Stored YouTube video id, or null/absent when the car has no review. */
+  youtube_url?: string | null
 }
 
 export type VatChoice = '' | 'true' | 'false'
@@ -71,6 +75,7 @@ export interface ListingDraft {
   status: string
   in_transit: boolean
   expected_arrival: string
+  youtube_url: string
 }
 
 export type ListingTextKey = {
@@ -136,6 +141,7 @@ export function draftFromCar(car: Car): ListingDraft {
     status: car.status,
     in_transit: car.in_transit === true,
     expected_arrival: text(car.expected_arrival),
+    youtube_url: canonicalYoutubeInput(car.youtube_url),
   }
 }
 
@@ -238,6 +244,12 @@ export function listingChanges(
       return { error: 'Ógild staða', payload: {} }
     }
     payload.status = draft.status
+  }
+
+  const youtube = parseYoutubeUrl(draft.youtube_url)
+  if (!youtube.ok) return { error: 'Ógild YouTube slóð', payload: {} }
+  if (youtube.id !== readYoutubeVideoId(car.youtube_url)) {
+    payload.youtube_url = youtube.id ? draft.youtube_url.trim() : null
   }
 
   if (draft.in_transit !== Boolean(car.in_transit)) payload.in_transit = draft.in_transit

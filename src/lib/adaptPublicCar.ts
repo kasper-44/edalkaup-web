@@ -2,10 +2,12 @@ import { publicCarSlug } from '@/lib/carPath'
 import { priceReduction } from '@/lib/priceReduction'
 import { withVatFlag } from '@/lib/priceVat'
 import { isInTransit } from '@/lib/transit'
+import { readYoutubeVideoId } from '@/lib/youtube'
 
 export function adaptCar(row: any) {
   const car = withVatFlag(row)
   const reduction = priceReduction(car)
+  const youtubeVideoId = readYoutubeVideoId(car.youtube_url)
   const vinMatch = car.description_is?.match(/VIN: (.+)/)?.[1]?.split('\n')[0] || ''
   return {
     id: car.id,
@@ -41,6 +43,7 @@ export function adaptCar(row: any) {
     expectedArrival: typeof car.expected_arrival === 'string' ? car.expected_arrival : '',
     featured: false,
     images: car.images || [],
+    ...(youtubeVideoId ? { youtubeVideoId } : {}),
     description: car.description_is || '',
     features: [],
     createdAt: car.created_at || '',

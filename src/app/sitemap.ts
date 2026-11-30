@@ -1,14 +1,15 @@
 import type { MetadataRoute } from 'next'
 import { getPublicRows } from '@/lib/publicInventory'
 import { SITE_ORIGIN } from '@/lib/site'
-import { INVENTORY_CATEGORIES, normalizeSearch } from '@/lib/inventory'
+import { INVENTORY_CATEGORIES, brandPaths } from '@/lib/inventory'
 import { publicCarSlug } from '@/lib/carPath'
 import { adaptCar } from '@/lib/adaptPublicCar'
 import { deliveredCars } from '@/data/cars'
 
-// Same 300s window as `revalidate` in src/app/layout.tsx. Sitemap routes do not
-// inherit that setting; without it Next freezes sitemap.xml at build time.
-export const revalidate = 300
+// A prerendered sitemap.xml is served as a static file for the whole deployment,
+// so a make that goes live afterwards never appears. Stay dynamic. The inventory
+// read is still the cached public catalog (live rows with a public image).
+export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const rows = await getPublicRows()
@@ -16,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = ['/', '/bilar', '/bilainnflutningur', '/um-okkur', '/hafa-samband', '/gmc-sierra-ev']
   if (deliveredCars.length) staticPaths.push('/afhent')
   const categories = INVENTORY_CATEGORIES.filter((category) => cars.some(category.matches)).map((category) => `/bilar/flokkur/${category.slug}`)
-  const brands = [...new Set(cars.map((car) => `/bilar/framleidandi/${normalizeSearch(car.make).replace(/\s+/g, '-')}`))]
+  const brands = brandPaths(cars.map((car) => car.make))
   return [
     ...[...staticPaths, ...categories, ...brands].map((path) => ({ url: `${SITE_ORIGIN}${path === '/' ? '' : path}` })),
     ...rows.map((row: any) => {

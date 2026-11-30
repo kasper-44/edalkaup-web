@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { pageMetadata } from '@/lib/pageSeo'
 import { getPublicCars } from '@/lib/publicInventory'
-import { INVENTORY_CATEGORIES, normalizeSearch } from '@/lib/inventory'
+import { INVENTORY_CATEGORIES, brandSlug } from '@/lib/inventory'
 import HeroVideo from '@/components/HeroVideo'
 import FeaturedCars from '@/components/FeaturedCars'
 import ContactForm from '@/components/ContactForm'
@@ -34,7 +34,7 @@ export default async function Home() {
     ].map((model) => <Link href={model.href} key={model.href} className="rounded-xl border border-black/10 dark:border-white/10 overflow-hidden"><div className="relative aspect-[16/10]"><Image src={model.image} alt={`Volvo ${model.name}`} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" /></div><div className="p-5"><h3 className="text-xl font-semibold">{model.name}</h3><p className="mt-2">{model.price}</p></div></Link>)}</div></section>}
     <section className="dealer-stock py-12 sm:py-16">
       <div className="dealer-container"><div className="flex flex-wrap items-end justify-between gap-5 mb-8"><div><p className="dealer-eyebrow mb-3">Úrvalið okkar</p><h2 className="display-headline display-headline-lg">Skoðaðu úrvalið</h2></div><Link href="/bilar" className="inline-flex items-center gap-1 font-semibold text-sm underline underline-offset-4">Sjá alla bíla <ArrowIcon /></Link></div><FeaturedCars />
-      {makes.length > 0 && <nav aria-label="Leita eftir framleiðanda" className="mt-10 pt-8 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center gap-x-7 gap-y-4"><span className="text-xs uppercase tracking-widest text-gray-500 dark:text-slate-400">Framleiðendur</span>{makes.map((make) => <Link key={make} href={`/bilar/framleidandi/${normalizeSearch(make).replace(/\s+/g, '-')}`} className="font-semibold hover:text-accent-dark dark:hover:text-accent">{make}</Link>)}</nav>}
+      {makes.length > 0 && <nav aria-label="Leita eftir framleiðanda" className="mt-10 pt-8 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center gap-x-7 gap-y-4"><span className="text-xs uppercase tracking-widest text-gray-500 dark:text-slate-400">Framleiðendur</span>{makes.map((make) => <Link key={make} href={`/bilar/framleidandi/${brandSlug(make)}`} className="font-semibold hover:text-accent-dark dark:hover:text-accent">{make}</Link>)}</nav>}
       </div>
     </section>
     <section className="dealer-container py-16 sm:py-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">

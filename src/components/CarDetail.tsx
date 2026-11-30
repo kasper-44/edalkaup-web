@@ -20,6 +20,8 @@ import { expectedArrivalLabel, isInTransit } from '@/lib/transit'
 import type { CallPlacement } from '@/lib/analytics'
 import ShareButtons from '@/components/ShareButtons'
 import { goToInquiry } from '@/lib/goToInquiry'
+import YouTubeReview from '@/components/YouTubeReview'
+import { readYoutubeVideoId } from '@/lib/youtube'
 
 function CarContactActions({ placement, className }: { placement: CallPlacement; className: string }) {
   const button = 'inline-flex min-h-14 flex-1 items-center justify-center rounded-xl px-2 text-center text-base font-semibold leading-tight'
@@ -49,6 +51,7 @@ function formatMileage(km: number | null) {
 export default function CarDetail({ car }: { car: any }) {
   const { saved, toggle } = useSavedCars()
   const title = vehicleTitle(car)
+  const reviewId = readYoutubeVideoId(car.youtube_url)
   const inTransit = isInTransit(car)
   const ribbons = listingRibbonKinds(car)
   const reduction = priceReduction(car)
@@ -98,6 +101,7 @@ export default function CarDetail({ car }: { car: any }) {
         </div>
 
         <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:max-w-4xl lg:py-8">
+          {reviewId ? <YouTubeReview videoId={reviewId} carName={title} /> : null}
           <nav aria-label="Slóð" className="mb-3 text-sm text-gray-600 dark:text-slate-300">
             <Link href="/bilar" className="hover:text-accent">Bílar</Link>
             <span className="mx-2" aria-hidden="true">/</span>

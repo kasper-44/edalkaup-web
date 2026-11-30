@@ -760,6 +760,22 @@ export default function AdminPage() {
                         Valfrjálst. Birtist sem «Væntanlegur: nóv 2026» þegar bíllinn er á leiðinni.
                       </span>
                     </label>
+                    <label className="block text-sm sm:col-span-2">
+                      <span className="text-slate-500">YouTube slóð</span>
+                      <input
+                        value={listingDraft.youtube_url}
+                        placeholder="https://www.youtube.com/watch?v=…"
+                        onChange={(e) =>
+                          setListingDraft((current) =>
+                            current ? { ...current, youtube_url: e.target.value } : current,
+                          )
+                        }
+                        className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 text-slate-900 border border-black/10 outline-none focus:border-amber-500"
+                      />
+                      <span className="block text-xs text-slate-400 mt-1">
+                        Valfrjálst. watch, youtu.be eða shorts. Tómt sýnir ekkert myndband.
+                      </span>
+                    </label>
                     <label className="block text-sm">
                       <span className="text-slate-500">Staða</span>
                       <select

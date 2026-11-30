@@ -58,4 +58,18 @@ assert.deepEqual(listingChanges({ ...car, price_reduced: true }, { ...draft, pri
   price_reduced: false,
 })
 
+assert.equal(draft.youtube_url, '')
+const watch = 'https://www.youtube.com/watch?v=XtHeWJXOLhk'
+const shorts = 'https://www.youtube.com/shorts/abcdefghijk'
+assert.deepEqual(listingChanges(car, { ...draft, youtube_url: watch }).payload, { youtube_url: watch })
+assert.equal(listingChanges(car, { ...draft, youtube_url: 'https://vimeo.com/123' }).error, 'Ógild YouTube slóð')
+assert.equal(listingChanges(car, { ...draft, youtube_url: 'XtHeWJXOLhk' }).error, 'Ógild YouTube slóð')
+const stored = { ...car, youtube_url: 'XtHeWJXOLhk' }
+const storedDraft = draftFromCar(stored)
+assert.equal(storedDraft.youtube_url, watch)
+assert.deepEqual(listingChanges(stored, storedDraft).payload, {})
+assert.deepEqual(listingChanges(stored, { ...storedDraft, youtube_url: 'https://youtu.be/XtHeWJXOLhk' }).payload, {})
+assert.deepEqual(listingChanges(stored, { ...storedDraft, youtube_url: shorts }).payload, { youtube_url: shorts })
+assert.deepEqual(listingChanges(stored, { ...storedDraft, youtube_url: '' }).payload, { youtube_url: null })
+
 console.log('admin listing draft transit tests passed')
