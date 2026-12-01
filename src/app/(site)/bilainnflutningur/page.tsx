@@ -12,14 +12,14 @@ export const metadata = pageMetadata(
 
 const steps = [
   ['Skoðaðu bíla til sölu', 'Kynntu þér myndir, verð og búnað í auglýsingunum. Framboðið breytist eftir því sem bílar bætast við og seljast.'],
-  ['Fáðu nánari upplýsingar', 'Hafðu samband um bílinn sem þú hefur áhuga á. Við förum yfir búnað, ástand, verð og hvort hægt sé að bóka skoðun.'],
+  ['Fáðu nánari upplýsingar', 'Hafðu samband um bílinn sem þú hefur áhuga á. Spyrðu um búnað, ástand, verð, framboð og afhendingu.'],
   ['Tilboð og næstu skref', 'Við förum yfir verð, greiðslufyrirkomulag og áætlaðan afhendingartíma áður en gengið er frá kaupum.'],
   ['Afhending', 'Við staðfestum staðsetningu bílsins og skipuleggjum afhendingu í samráði við þig.'],
 ]
 
 const questions = [
   ['Hvar sé ég bíla sem eru til sölu?', 'Allar núverandi auglýsingar eru undir „Bílar til sölu“. Þar má skoða myndir og upplýsingar og sía eftir verði, árgerð og öðrum eiginleikum. Hafðu samband til að staðfesta framboð.'],
-  ['Hvernig bóka ég skoðun?', 'Hringdu í 699 2011 eða sendu fyrirspurn úr auglýsingu bílsins. Við staðfestum staðsetningu og finnum tíma til að skoða bílinn.'],
+  ['Hvernig fæ ég upplýsingar um framboð og afhendingu?', 'Hringdu í 699 2011 eða sendu fyrirspurn úr auglýsingu bílsins. Spyrðu um framboð, staðsetningu og afhendingu þess bíls sem þú hefur áhuga á.'],
   ['Eru allir auglýstir bílar á Íslandi?', 'Ekki endilega. Hafðu samband til að staðfesta staðsetningu, framboð og hvenær hægt er að skoða eða fá tiltekinn bíl afhentan.'],
   ['Hvað þarf að skoða áður en ég kaupi?', 'Farðu yfir búnað, ástand, akstur og viðhaldssögu. Fyrir rafmagnsbíla skiptir einnig máli að skoða rafhlöðu, drægni og hleðslu. Við svörum spurningum um tiltekinn auglýstan bíl.'],
   ['Er verð með virðisaukaskatti?', 'Athugaðu merkingu við verð hvers bíls. „m/VSK“ merkir að VSK er innifalinn og „+ VSK“ að hann bætist við. Hafðu samband ef þú þarft nánari upplýsingar um verð.'],

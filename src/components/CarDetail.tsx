@@ -137,7 +137,7 @@ export default function CarDetail({ car }: { car: any }) {
               Hringja
             </CallLink>
             <button type="button" onClick={goToInquiry} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-navy-900 bg-navy-900 px-3 text-base font-semibold text-white hover:bg-navy-800 dark:border-white/15">
-              Senda fyrirspurn
+              Spyrja um framboð og afhendingu
             </button>
           </div>
 
@@ -180,6 +180,7 @@ export default function CarDetail({ car }: { car: any }) {
           <div id="fyrirspurn" className="mt-8 scroll-mt-[calc(var(--site-header-offset)+0.5rem)] max-lg:pb-28">
             <ContactForm
               carTitle={title}
+              heading={`Framboð og afhending: ${title}`}
               carUrl={listingUrl}
               carVin={car.vin || undefined}
               source="bilur"

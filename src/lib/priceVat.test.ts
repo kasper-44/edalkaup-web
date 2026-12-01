@@ -79,7 +79,7 @@ const KEEP_VSK: ReadonlyArray<readonly [string, string, string]> = [
 ]
 
 for (const [id, body, subtitle] of KEEP_VSK) {
-  const detail = withVatFlag({ id, body_type: body, price_isk: 16590000 })
+  const detail: VatPriceFields & { price_isk: number } = withVatFlag({ id, body_type: body, price_isk: 16590000 })
   assert.equal(detail.price_includes_vat, undefined)
   assert.equal(detail.price_isk, 16590000)
   assert.equal(vatIncludedPriceSubtitle(detail), subtitle)
