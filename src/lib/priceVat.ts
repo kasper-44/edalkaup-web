@@ -31,6 +31,12 @@ const PRICE_EXCLUDES_VAT_IDS = new Set([
   '5c6dbaee-f9d6-4c48-b9e9-7542c4bd9f70',
   '621a10e0-603f-4087-beef-0d33f7739582',
   '3b182899-468a-44b0-aabf-ed993b63301f',
+  // Cadillac Lyriq (4 live) + new Volvo EX90 Twin Motor Performance: Kasper asked 2026-12-02 to hide the VSK line.
+  '4d21f991-aab6-42f8-b004-fead38fbda8b',
+  '4f99d7ed-4d27-4a91-b757-580370bfbd43',
+  'eed073a0-f064-4cd9-b692-04e325edd8b3',
+  '03f656a4-359b-4833-9d6d-5d5e51401c75',
+  '7d75458d-9080-4f87-b845-a83d89b7e6ef',
 ])
 
 function foldIcelandic(value: string): string {
