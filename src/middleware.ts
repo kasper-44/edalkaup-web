@@ -14,6 +14,8 @@ function isAsset(pathname: string) {
     pathname.startsWith('/_next') ||
     pathname.startsWith('/images') ||
     pathname.startsWith('/favicon') ||
+    pathname.startsWith('/icons/') ||
+    pathname === '/manifest.webmanifest' ||
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml' ||
     pathname === `/${INDEXNOW_KEY}.txt`
