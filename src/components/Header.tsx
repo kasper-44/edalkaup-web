@@ -1,8 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import NavLink from '@/components/NavLink'
 import { useTheme } from './ThemeProvider'
 import { SHOW_NEW_VOLVO } from '@/lib/features'
 import CallLink from '@/components/CallLink'
@@ -30,6 +30,7 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
   const { theme, toggle } = useTheme()
   const pathname = usePathname()
   const menuButton = useRef<HTMLButtonElement>(null)
+  const closeMenus = () => { setIsOpen(false); setVolvoOpen(false) }
   useEffect(() => { setIsOpen(false); setVolvoOpen(false) }, [pathname])
   useEffect(() => {
     if (!isOpen && !volvoOpen) return
@@ -52,7 +53,7 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 lg:h-20">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
+          <NavLink href="/" onClick={closeMenus} className="flex items-center gap-2 sm:gap-3 group">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center text-navy-900 font-bold text-xl">
               E
             </div>
@@ -64,19 +65,20 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
                 Bílainnflutningur
               </span>
             </div>
-          </Link>
+          </NavLink>
 
           {/* Desktop Nav */}
           <nav aria-label="Aðalvalmynd" className="hidden xl:flex items-center gap-1">
             {navItems.slice(0, 2).map((item) => (
-              <Link
+              <NavLink
                 key={item.href}
                 href={item.href}
+                onClick={closeMenus}
                 aria-current={(item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)) ? 'page' : undefined}
                 className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-accent transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
               >
                 {item.label}
-              </Link>
+              </NavLink>
             ))}
 
             {SHOW_NEW_VOLVO && (
@@ -98,13 +100,14 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
                 <div className="absolute top-full left-0 pt-2 w-56 z-50">
                 <div className="bg-white dark:bg-navy-800 rounded-xl border border-black/5 dark:border-white/5 shadow-xl py-2">
                   {volvoModels.map((model) => (
-                    <Link
+                    <NavLink
                       key={model.href}
                       href={model.href}
+                      onClick={closeMenus}
                       className="block px-4 py-2.5 text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-accent hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       {model.label}
-                    </Link>
+                    </NavLink>
                   ))}
                 </div>
                 </div>
@@ -113,14 +116,15 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
             )}
 
             {navItems.slice(2).map((item) => (
-              <Link
+              <NavLink
                 key={item.href}
                 href={item.href}
+                onClick={closeMenus}
                 aria-current={(item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)) ? 'page' : undefined}
                 className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-accent transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
               >
                 {item.label}
-              </Link>
+              </NavLink>
             ))}
 
             {/* Theme toggle */}
@@ -146,12 +150,13 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
             >
               Hringja 699 2011
             </CallLink>
-            <Link
+            <NavLink
               href="/#fyrirspurn"
+              onClick={closeMenus}
               className="ml-2 px-5 py-2.5 text-sm font-semibold bg-accent text-navy-900 rounded-lg hover:bg-accent-light transition-colors"
             >
               Fá tilboð
-            </Link>
+            </NavLink>
           </nav>
 
           {/* Mobile: toggle + hamburger */}
@@ -200,15 +205,15 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
         {isOpen && (
           <nav id="mobile-navigation" aria-label="Aðalvalmynd" className="xl:hidden max-h-[calc(100svh-var(--site-header-offset)-1rem)] overflow-y-auto pb-4 border-t border-black/5 dark:border-white/5 pt-4 space-y-1">
             {navItems.slice(0, 2).map((item) => (
-              <Link
+              <NavLink
                 key={item.href}
                 href={item.href}
                 aria-current={(item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)) ? 'page' : undefined}
-                onClick={() => setIsOpen(false)}
+                onClick={closeMenus}
                 className="block px-4 py-3 text-base font-medium text-gray-600 dark:text-slate-300 hover:text-accent hover:bg-black/5 dark:hover:bg-white/5 rounded-lg transition-colors"
               >
                 {item.label}
-              </Link>
+              </NavLink>
             ))}
             {SHOW_NEW_VOLVO && (
             <div>
@@ -224,29 +229,29 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
               {volvoOpen && (
                 <div className="pl-6 space-y-1">
                   {volvoModels.map((model) => (
-                    <Link
+                    <NavLink
                       key={model.href}
                       href={model.href}
-                      onClick={() => { setIsOpen(false); setVolvoOpen(false) }}
+                      onClick={closeMenus}
                       className="block px-4 py-2 text-sm font-medium text-gray-500 dark:text-slate-400 hover:text-accent hover:bg-black/5 dark:hover:bg-white/5 rounded-lg transition-colors"
                     >
                       {model.label}
-                    </Link>
+                    </NavLink>
                   ))}
                 </div>
               )}
             </div>
             )}
             {navItems.slice(2).map((item) => (
-              <Link
+              <NavLink
                 key={item.href}
                 href={item.href}
                 aria-current={(item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)) ? 'page' : undefined}
-                onClick={() => setIsOpen(false)}
+                onClick={closeMenus}
                 className="block px-4 py-3 text-base font-medium text-gray-600 dark:text-slate-300 hover:text-accent hover:bg-black/5 dark:hover:bg-white/5 rounded-lg transition-colors"
               >
                 {item.label}
-              </Link>
+              </NavLink>
             ))}
             <CallLink
               placement="header"

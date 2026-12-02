@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import CallLink from '@/components/CallLink'
+import NavLink from '@/components/NavLink'
 import LiveDot from '@/components/LiveDot'
 import type { TickerFact } from '@/lib/tickerFacts'
 
@@ -18,9 +18,9 @@ function TickerSequence({ facts, hidden = false }: { facts: TickerFact[]; hidden
               {fact.text}
             </CallLink>
           ) : fact.href ? (
-            <Link href={fact.href} className="text-[13px] font-semibold tracking-wide text-white hover:text-accent-light">
+            <NavLink href={fact.href} className="text-[13px] font-semibold tracking-wide text-white hover:text-accent-light">
               {fact.text}
-            </Link>
+            </NavLink>
           ) : (
             <span className="text-[13px] font-semibold tracking-wide">{fact.text}</span>
           )}
