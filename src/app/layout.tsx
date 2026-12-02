@@ -27,7 +27,10 @@ export const metadata: Metadata = {
     description: 'Eðalkaup sérhæfir sig í bílainnflutningi til Íslands. Skoðaðu auglýsta bíla, myndir, verð og búnað. Yfir 25 ára reynsla af bílainnflutningi.',
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
-  icons: { icon: { url: '/logo.svg', type: 'image/svg+xml' } },
+  icons: {
+    icon: { url: '/logo.svg', type: 'image/svg+xml' },
+    apple: { url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+  },
 }
 
 const themeScript = `
