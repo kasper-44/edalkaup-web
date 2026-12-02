@@ -83,8 +83,11 @@ export default async function CarPage({
   const related = (await getPublicCars()).filter((candidate) => candidate.id !== car.id)
     .sort((a, b) => Number(b.make === car.make) - Number(a.make === car.make) || Number(b.bodyType === publicCar.bodyType) - Number(a.bodyType === publicCar.bodyType)).slice(0, 3)
 
+  // One host element. A fragment that starts with <meta>/<script> is hoisted into
+  // <head>; Next 16.2's findDOMNode scroll handler then walks <head> and never
+  // scrolls the new page, so the list's scroll offset stays put.
   return (
-    <>
+    <div>
       <meta property="og:type" content="product" />
       {Number.isFinite(price) && price > 0 && (
         <>
@@ -105,6 +108,6 @@ export default async function CarPage({
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Skoðaðu líka</h2>
         <div className="grid md:grid-cols-3 gap-6">{related.map((candidate) => <CarCard key={candidate.id} car={candidate} />)}</div>
       </section>}
-    </>
+    </div>
   )
 }
