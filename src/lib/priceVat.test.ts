@@ -8,18 +8,20 @@ assert.equal(vatIncludedPriceSubtitle({ body_type: 'sendibíll' }), '+ VSK')
 assert.equal(vatIncludedPriceSubtitle({ bodyType: 'Van' }), '+ VSK')
 assert.equal(vatIncludedPriceSubtitle({ body_type: 'commercial van' }), '+ VSK')
 
-assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV' }), 'm/VSK')
-assert.equal(vatIncludedPriceSubtitle({ body_type: 'Jeppi' }), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV' }), null)
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Jeppi' }), null)
 assert.equal(vatIncludedPriceSubtitle({ body_type: 'Pick-up' }), 'm/VSK')
-assert.equal(vatIncludedPriceSubtitle({ body_type: null }), 'm/VSK')
-assert.equal(vatIncludedPriceSubtitle({}), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Pallbíll' }), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: null }), null)
+assert.equal(vatIncludedPriceSubtitle({}), null)
 
 assert.equal(vatIncludedPriceSubtitle({ body_type: 'Sendibíll', price_includes_vat: false }), null)
 assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV', price_includes_vat: false }), null)
 assert.equal(vatIncludedPriceSubtitle({ body_type: 'Jeppi', vatIncluded: false }), null)
 
 assert.equal(vatIncludedPriceSubtitle({ body_type: 'Sendibíll', price_includes_vat: true }), 'm/VSK')
-assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV', priceIncludesVat: true }), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Pick-up', priceIncludesVat: true }), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV', priceIncludesVat: true }), null)
 
 const grenadier: VatPriceFields = withVatFlag({ id: GRENADIER_ID, body_type: 'Jeppi' })
 assert.equal(grenadier.price_includes_vat, false)
@@ -31,7 +33,7 @@ const grenadierExplicit: VatPriceFields = withVatFlag({
   price_includes_vat: true,
 })
 assert.equal(grenadierExplicit.price_includes_vat, true)
-assert.equal(vatIncludedPriceSubtitle(grenadierExplicit), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle(grenadierExplicit), null)
 
 const van: VatPriceFields = withVatFlag({ id: 'not-the-grenadier', body_type: 'Sendibíll' })
 assert.equal(van.price_includes_vat, undefined)
@@ -88,5 +90,52 @@ for (const [id, body, subtitle] of KEEP_VSK) {
     subtitle,
   )
 }
+
+const hummer: VatPriceFields & { price_isk: number } = {
+  id: 'cd9e3553-1e25-46e2-bdb6-bb3a997aa362',
+  body_type: 'Pick-up',
+  price_isk: 16890000,
+}
+const hummerDetail = withVatFlag(hummer)
+assert.equal(hummerDetail.price_includes_vat, undefined)
+assert.equal(hummerDetail.price_isk, 16890000)
+assert.equal(vatIncludedPriceSubtitle(hummerDetail), 'm/VSK')
+
+const maxus: VatPriceFields & { price_isk: number } = {
+  id: 'c1cebbb5-0a1a-496a-9ef7-19953444e84e',
+  body_type: 'Sendibíll',
+  price_isk: 4690000,
+}
+const maxusDetail = withVatFlag(maxus)
+assert.equal(maxusDetail.price_includes_vat, undefined)
+assert.equal(maxusDetail.price_isk, 4690000)
+assert.equal(vatIncludedPriceSubtitle(maxusDetail), '+ VSK')
+
+const duster: VatPriceFields & { price_isk: number } = {
+  id: '3740743b-86e6-4efe-8da1-14ea7049189e',
+  body_type: 'SUV',
+  price_isk: 6690000,
+}
+const dusterDetail = withVatFlag(duster)
+assert.equal(dusterDetail.price_includes_vat, undefined)
+assert.equal(dusterDetail.price_isk, 6690000)
+assert.equal(vatIncludedPriceSubtitle(dusterDetail), null)
+
+const kia: VatPriceFields & { price_isk: number } = {
+  id: 'ffdac3fc-0103-47b5-a4b8-7adcd1aaaa55',
+  body_type: 'SUV',
+  price_isk: 8290000,
+}
+assert.equal(vatIncludedPriceSubtitle(withVatFlag(kia)), null)
+assert.equal(kia.price_isk, 8290000)
+
+const volvo: VatPriceFields & { price_isk: number } = {
+  id: '43e03876-51f3-4ae7-8e59-b0cef11bca9a',
+  body_type: 'SUV',
+  price_isk: 11480000,
+}
+const volvoDetail = withVatFlag(volvo)
+assert.equal(volvoDetail.price_isk, 11480000)
+assert.equal(vatIncludedPriceSubtitle(volvoDetail), null)
 
 console.log('priceVat tests passed')

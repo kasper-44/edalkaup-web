@@ -2,6 +2,12 @@
 const COMMERCIAL_VAN_BODY_TYPES = new Set(['sendibill', 'van', 'commercial van'])
 
 /**
+ * Pickups keep a VAT line. Live `body_type` values are `Pick-up` and `Pallbíll`
+ * (both fold to the keys below). Anything else is not a pickup.
+ */
+const PICKUP_BODY_TYPES = new Set(['pick-up', 'pickup', 'pallbill'])
+
+/**
  * Listed price has no VSK line. Until `price_includes_vat` exists on the row,
  * these listings still omit the subtitle. A stored boolean wins.
  *
@@ -70,17 +76,29 @@ export function withVatFlag<T extends VatPriceFields & { id?: string | null }>(c
   return { ...car, price_includes_vat: false }
 }
 
+function foldedBody(car: VatPriceFields): string {
+  return foldIcelandic(car.body_type || car.bodyType || '')
+}
+
+/** Only a pickup or a van prints a VAT line. Other body types show the price alone. */
+function mentionsVat(car: VatPriceFields): boolean {
+  const body = foldedBody(car)
+  return PICKUP_BODY_TYPES.has(body) || COMMERCIAL_VAN_BODY_TYPES.has(body)
+}
+
 /**
- * Passenger cars keep «m/VSK». Sendibíll / vans show «+ VSK» (VAT on top of
- * the listed price). An explicit false flag hides the line for every body type.
- * An explicit true flag forces «m/VSK», including on a van.
+ * Pickups and vans keep the existing subtitle. An explicit false flag hides
+ * the line. An explicit true flag forces «m/VSK», including on a van. With no
+ * stored flag, a van shows «+ VSK» and a pickup shows «m/VSK».
+ * Every other car, including a missing body type, shows no VAT line.
  */
 export function vatIncludedPriceSubtitle(car: VatPriceFields): string | null {
+  if (!mentionsVat(car)) return null
+
   const flag = vatIncludedFlag(car)
   if (flag === true) return 'm/VSK'
   if (flag === false) return null
 
-  const body = foldIcelandic(car.body_type || car.bodyType || '')
-  if (COMMERCIAL_VAN_BODY_TYPES.has(body)) return '+ VSK'
+  if (COMMERCIAL_VAN_BODY_TYPES.has(foldedBody(car))) return '+ VSK'
   return 'm/VSK'
 }
