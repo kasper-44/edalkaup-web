@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import NavLink from '@/components/NavLink'
 import CallLink from '@/components/CallLink'
 import { INVENTORY_CATEGORIES } from '@/lib/inventory'
 
@@ -37,15 +37,15 @@ export default function Footer() {
                 { href: '/hafa-samband', label: 'Hafa samband' },
               ].map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-gray-500 dark:text-slate-400 hover:text-accent transition-colors">
+                  <NavLink href={link.href} className="text-sm text-gray-500 dark:text-slate-400 hover:text-accent transition-colors">
                     {link.label}
-                  </Link>
+                  </NavLink>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div><h3 className="text-sm font-semibold uppercase tracking-wider mb-4">Skoða bíla</h3><ul className="space-y-3">{INVENTORY_CATEGORIES.filter((category) => category.slug !== 'rafmagnspallbilar').map((category) => <li key={category.slug}><Link href={`/bilar/flokkur/${category.slug}`} className="text-sm text-gray-600 dark:text-slate-300 hover:underline">{category.short}</Link></li>)}</ul></div>
+          <div><h3 className="text-sm font-semibold uppercase tracking-wider mb-4">Skoða bíla</h3><ul className="space-y-3">{INVENTORY_CATEGORIES.filter((category) => category.slug !== 'rafmagnspallbilar').map((category) => <li key={category.slug}><NavLink href={`/bilar/flokkur/${category.slug}`} className="text-sm text-gray-600 dark:text-slate-300 hover:underline">{category.short}</NavLink></li>)}</ul></div>
           {/* Contact */}
           <div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">Samband</h3>
