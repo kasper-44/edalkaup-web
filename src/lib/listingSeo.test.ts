@@ -9,6 +9,7 @@ import {
   listingDocumentTitle,
   listingMetaDescription,
   siteDealerJsonLd,
+  vehicleItemCondition,
   vehicleTitle,
 } from '@/lib/listingSeo'
 import { DEALER_PHONE_TEL } from '@/lib/site'
@@ -251,5 +252,56 @@ assert.equal(DEALER_PHONE_TEL, 'tel:+3546992011')
 
 const zeroOffer = carJsonLd({ ...grenadier, price_isk: 0 }, slug)
 assert.equal('offers' in zeroOffer, false)
+
+const vistiq = carJsonLd(
+  {
+    id: 'd4697aa7-e980-483f-962d-690ffc0d1f2c',
+    year: 2026,
+    make: 'Cadillac',
+    model: 'Vistiq',
+    trim: 'Luxury AWD',
+    mileage_km: 25,
+    price_isk: 15990000,
+  },
+  'cadillac-vistiq-luxury-awd-d4697a',
+)
+assert.equal(vistiq.itemCondition, 'https://schema.org/NewCondition')
+assert.equal(vehicleItemCondition({ id: 'D4697AA7-E980-483F-962D-690FFC0D1F2C', mileage_km: 25 }), 'https://schema.org/NewCondition')
+
+const sequoiaLd = carJsonLd(
+  { ...sequoia, id: '4a49453d-38c0-4f25-9968-dd1ce0c258db' },
+  'toyota-sequoia-trd-pro-4a4945',
+)
+assert.equal(sequoia.mileage_km, 9)
+assert.equal(sequoiaLd.itemCondition, 'https://schema.org/UsedCondition')
+
+const volvo = carJsonLd(
+  {
+    id: '29697a67-a730-4120-8e1b-449541243557',
+    year: 2026,
+    make: 'Volvo',
+    model: 'XC60',
+    trim: 'T8 Ultra Ultimate Dark Plus',
+    mileage_km: 4000,
+    price_isk: 10890000,
+  },
+  'volvo-xc60-t8-ultra-ultimate-dark-plus-29697a',
+)
+assert.equal(volvo.itemCondition, 'https://schema.org/UsedCondition')
+
+const unmeasured = carJsonLd(
+  {
+    id: '3740743b-86e6-4efe-8da1-14ea7049189e',
+    year: 2026,
+    make: 'Dacia',
+    model: 'Duster',
+    mileage_km: null,
+    price_isk: 1,
+  },
+  'dacia-duster-expression-hybrid-awd-374074',
+)
+assert.equal('itemCondition' in unmeasured, false)
+assert.equal(vehicleItemCondition({ id: '3740743b-86e6-4efe-8da1-14ea7049189e', mileage_km: null }), undefined)
+assert.equal(vehicleItemCondition({ mileage_km: 0 }), undefined)
 
 console.log('listingSeo tests passed')
