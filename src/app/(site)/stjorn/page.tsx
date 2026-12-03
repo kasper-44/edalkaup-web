@@ -10,6 +10,7 @@ import {
   type Car,
   type ListingDraft,
   type VatChoice,
+  type VatLabelChoice,
 } from '@/lib/adminListingDraft'
 import { publicCarSlug } from '@/lib/carPath'
 import { formatIsk, formatIskNumber } from '@/lib/formatIsk'
@@ -688,7 +689,29 @@ export default function AdminPage() {
                               <option value="false">Nei</option>
                             </select>
                             <span className="block text-xs text-slate-400 mt-1">
-                              Sjálfgefið: fólksbílar sýna «m/VSK», sendibílar «+ VSK». «Nei» felur línuna.
+                              Aðeins notað ef VSK-merking er sjálfgefin. «Nei» felur línuna.
+                            </span>
+                          </label>
+                          <label className="block text-sm">
+                            <span className="text-slate-500">VSK merking</span>
+                            <select
+                              value={listingDraft.vat_label}
+                              onChange={(e) =>
+                                setListingDraft((current) =>
+                                  current
+                                    ? { ...current, vat_label: e.target.value as VatLabelChoice }
+                                    : current,
+                                )
+                              }
+                              className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 text-slate-900 border border-black/10 outline-none focus:border-amber-500"
+                            >
+                              <option value="">Sjálfgefið (flokkur)</option>
+                              <option value="m/VSK">m/VSK</option>
+                              <option value="+ VSK">+ VSK</option>
+                              <option value="none">Engin merking</option>
+                            </select>
+                            <span className="block text-xs text-slate-400 mt-1">
+                              Sjálfgefið: pallbílar sýna «m/VSK», sendibílar «+ VSK», aðrir enga línu. Þessi reitur vinnur yfir flokkinn.
                             </span>
                           </label>
                           <label className="block text-sm">

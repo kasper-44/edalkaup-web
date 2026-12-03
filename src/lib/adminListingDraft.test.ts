@@ -58,6 +58,16 @@ assert.deepEqual(listingChanges({ ...car, price_reduced: true }, { ...draft, pri
   price_reduced: false,
 })
 
+assert.equal(draft.vat_label, '')
+assert.deepEqual(listingChanges(car, { ...draft, vat_label: '+ VSK' }).payload, { vat_label: '+ VSK' })
+assert.deepEqual(listingChanges(car, { ...draft, vat_label: 'm/VSK' }).payload, { vat_label: 'm/VSK' })
+assert.deepEqual(listingChanges(car, { ...draft, vat_label: 'none' }).payload, { vat_label: 'none' })
+const labelled = { ...car, vat_label: '+ VSK' }
+const labelledDraft = draftFromCar(labelled)
+assert.equal(labelledDraft.vat_label, '+ VSK')
+assert.deepEqual(listingChanges(labelled, labelledDraft).payload, {})
+assert.deepEqual(listingChanges(labelled, { ...labelledDraft, vat_label: '' }).payload, { vat_label: null })
+
 assert.equal(draft.youtube_url, '')
 const watch = 'https://www.youtube.com/watch?v=XtHeWJXOLhk'
 const shorts = 'https://www.youtube.com/shorts/abcdefghijk'

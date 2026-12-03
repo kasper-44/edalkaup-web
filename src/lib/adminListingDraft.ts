@@ -1,4 +1,5 @@
 import { canonicalYoutubeInput, parseYoutubeUrl, readYoutubeVideoId } from '@/lib/youtube'
+import { readVatLabel, type StoredVatLabel } from '@/lib/vatLabel'
 
 export interface Car {
   id: string
@@ -9,6 +10,7 @@ export interface Car {
   trim: string
   price_isk: number
   price_includes_vat?: boolean | null
+  vat_label?: string | null
   price_reduced?: boolean | null
   previous_price_isk?: number | null
   price_original: number | null
@@ -45,6 +47,7 @@ export interface Car {
 }
 
 export type VatChoice = '' | 'true' | 'false'
+export type VatLabelChoice = '' | StoredVatLabel
 
 export interface ListingDraft {
   title: string
@@ -53,6 +56,7 @@ export interface ListingDraft {
   trim: string
   price_isk: string
   price_includes_vat: VatChoice
+  vat_label: VatLabelChoice
   price_reduced: boolean
   previous_price_isk: string
   mileage_km: string
@@ -119,6 +123,7 @@ export function draftFromCar(car: Car): ListingDraft {
     trim: text(car.trim),
     price_isk: car.price_isk ? String(car.price_isk) : '',
     price_includes_vat: vat,
+    vat_label: readVatLabel(car.vat_label) ?? '',
     price_reduced: car.price_reduced === true,
     previous_price_isk: car.previous_price_isk ? String(car.previous_price_isk) : '',
     mileage_km: num(car.mileage_km),
@@ -194,6 +199,10 @@ export function listingChanges(
   if (changed('price_includes_vat')) {
     payload.price_includes_vat =
       draft.price_includes_vat === 'true' ? true : draft.price_includes_vat === 'false' ? false : null
+  }
+
+  if (changed('vat_label')) {
+    payload.vat_label = draft.vat_label === '' ? null : draft.vat_label
   }
 
   if (draft.price_reduced !== (car.price_reduced === true)) payload.price_reduced = draft.price_reduced

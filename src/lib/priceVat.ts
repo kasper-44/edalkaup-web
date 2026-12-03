@@ -1,3 +1,5 @@
+import { readVatLabel } from '@/lib/vatLabel'
+
 /** Commercial vans list the price without VAT, so the subtitle is «+ VSK». */
 const COMMERCIAL_VAN_BODY_TYPES = new Set(['sendibill', 'van', 'commercial van'])
 
@@ -54,12 +56,15 @@ function foldIcelandic(value: string): string {
 }
 
 export type VatPriceFields = {
+  id?: string | null
   body_type?: string | null
   bodyType?: string | null
   price_includes_vat?: boolean | null
   priceIncludesVat?: boolean | null
   vat_included?: boolean | null
   vatIncluded?: boolean | null
+  vat_label?: string | null
+  vatLabel?: string | null
 }
 
 function vatIncludedFlag(car: VatPriceFields): boolean | null {
@@ -87,12 +92,19 @@ function mentionsVat(car: VatPriceFields): boolean {
 }
 
 /**
- * Pickups and vans keep the existing subtitle. An explicit false flag hides
+ * An explicit `vat_label` always wins, including «+ VSK» on a pickup or no
+ * line on a van. When the field is missing or null, keep the #73 fallback:
+ * pickups and vans keep the existing subtitle. An explicit false flag hides
  * the line. An explicit true flag forces «m/VSK», including on a van. With no
  * stored flag, a van shows «+ VSK» and a pickup shows «m/VSK».
  * Every other car, including a missing body type, shows no VAT line.
  */
 export function vatIncludedPriceSubtitle(car: VatPriceFields): string | null {
+  const label = readVatLabel(car.vat_label ?? car.vatLabel)
+  if (label === 'm/VSK') return 'm/VSK'
+  if (label === '+ VSK') return '+ VSK'
+  if (label === 'none') return null
+
   if (!mentionsVat(car)) return null
 
   const flag = vatIncludedFlag(car)

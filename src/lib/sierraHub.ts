@@ -154,6 +154,7 @@ function toOffer(raw: unknown): SierraOffer | null {
       body_type: text(row.body_type),
       price_includes_vat: typeof row.price_includes_vat === 'boolean' ? row.price_includes_vat : null,
       vat_included: typeof row.vat_included === 'boolean' ? row.vat_included : null,
+      vat_label: typeof row.vat_label === 'string' || row.vat_label == null ? row.vat_label : null,
     })),
     trim,
     make,

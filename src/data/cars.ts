@@ -14,6 +14,8 @@ export interface Car {
   price: number // ISK
   /** Stored override. Null/undefined uses the body-type subtitle. */
   priceIncludesVat?: boolean | null
+  /** Stored VAT line. Null/undefined keeps the #73 category fallback. */
+  vatLabel?: 'm/VSK' | '+ VSK' | 'none' | null
   /** Yellow VERÐ LÆKKAÐ ribbon. */
   priceReduced?: boolean
   /** Struck-through price shown beside the current one when priceReduced. */

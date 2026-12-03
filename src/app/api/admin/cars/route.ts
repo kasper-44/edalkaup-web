@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin, isAuthorized } from '@/lib/supabaseAdmin'
 import { revalidatePublicCatalog } from '@/lib/revalidateCatalog'
 import { isMissingYoutubeColumn, omitYoutubeIfColumnMissing, parseYoutubeUrl } from '@/lib/youtube'
+import { isMissingVatLabelColumn, omitVatLabelIfColumnMissing, parseVatLabel } from '@/lib/vatLabel'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,18 +58,39 @@ function youtubeColumnMissingResponse() {
   )
 }
 
+function vatLabelColumnMissingResponse() {
+  return NextResponse.json(
+    {
+      error:
+        'VSK-merkingardálkurinn er ekki til enn. Keyrðu scripts/schema_update_9.sql í Supabase áður en merking er vistuð.',
+    },
+    { status: 503 },
+  )
+}
+
 /** Write a car row. A missing youtube_url column is empty: clearing it is skipped, setting it is refused. */
 async function persistCar(
   row: Record<string, unknown>,
   run: (payload: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>,
 ): Promise<{ data: unknown; errorResponse: NextResponse | null }> {
-  let result = await run(row)
+  let payload = row
+  let result = await run(payload)
   if (result.error && isMissingYoutubeColumn(result.error)) {
-    const decision = omitYoutubeIfColumnMissing(row, result.error)
+    const decision = omitYoutubeIfColumnMissing(payload, result.error)
     if (decision.reject) return { data: null, errorResponse: youtubeColumnMissingResponse() }
     if (decision.retry) {
       if (Object.keys(decision.row).length === 0) return { data: null, errorResponse: null }
-      result = await run(decision.row)
+      payload = decision.row
+      result = await run(payload)
+    }
+  }
+  if (result.error && isMissingVatLabelColumn(result.error)) {
+    const decision = omitVatLabelIfColumnMissing(payload, result.error)
+    if (decision.reject) return { data: null, errorResponse: vatLabelColumnMissingResponse() }
+    if (decision.retry) {
+      if (Object.keys(decision.row).length === 0) return { data: null, errorResponse: null }
+      payload = decision.row
+      result = await run(payload)
     }
   }
   if (result.error) {
@@ -87,7 +109,7 @@ function parseOptionalNumber(
 }
 
 // PATCH /api/admin/cars  -> update listing fields without recreating the row
-// body: { id, price_isk?, price_includes_vat?, specs_verified?, status?, images?, images_original?, title?, make?, model?, trim?,
+// body: { id, price_isk?, price_includes_vat?, vat_label?, specs_verified?, status?, images?, images_original?, title?, make?, model?, trim?,
 //         description_is?, seats?, doors?, colour?, exterior_colour?, interior_colour?,
 //         year?, range_km?, mileage_km?, battery_kwh?, horsepower_hp?, towing_kg?,
 //         drivetrain?, transmission?, fuel_type?, body_type?, engine?, vin?,
@@ -101,6 +123,7 @@ export async function PATCH(req: Request) {
     id,
     price_isk,
     price_includes_vat,
+    vat_label,
     specs_verified,
     status,
     images,
@@ -223,8 +246,16 @@ export async function PATCH(req: Request) {
     if (!parsed.ok) {
       return NextResponse.json({ error: 'Ógilt price_includes_vat' }, { status: 400 })
     }
-    // null restores the body-type default (passenger cars «m/VSK», sendibílar «+ VSK»).
+    // null restores the #73 body-type fallback when vat_label is also unset.
     update.price_includes_vat = parsed.value
+  }
+  if (vat_label !== undefined) {
+    const parsed = parseVatLabel(vat_label)
+    if (!parsed.ok) {
+      return NextResponse.json({ error: 'Ógilt vat_label' }, { status: 400 })
+    }
+    // null restores the #73 fallback: pickups «m/VSK», vans «+ VSK», others none.
+    update.vat_label = parsed.value
   }
   if (specs_verified !== undefined) update.specs_verified = Boolean(specs_verified)
   if (images !== undefined) {
@@ -424,6 +455,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Ógilt price_includes_vat' }, { status: 400 })
     }
     row.price_includes_vat = parsed.value
+  }
+  if ('vat_label' in body) {
+    const parsed = parseVatLabel(body.vat_label)
+    if (!parsed.ok) {
+      return NextResponse.json({ error: 'Ógilt vat_label' }, { status: 400 })
+    }
+    if (parsed.value !== null) row.vat_label = parsed.value
   }
   if ('in_transit' in body) {
     const parsed = parseInTransit(body.in_transit)

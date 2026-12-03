@@ -81,7 +81,7 @@ const KEEP_VSK: ReadonlyArray<readonly [string, string, string]> = [
 ]
 
 for (const [id, body, subtitle] of KEEP_VSK) {
-  const detail = withVatFlag({ id, body_type: body, price_isk: 16590000 })
+  const detail = withVatFlag({ id, body_type: body, price_isk: 16590000 } as VatPriceFields & { id: string; price_isk: number })
   assert.equal(detail.price_includes_vat, undefined)
   assert.equal(detail.price_isk, 16590000)
   assert.equal(vatIncludedPriceSubtitle(detail), subtitle)
@@ -91,7 +91,7 @@ for (const [id, body, subtitle] of KEEP_VSK) {
   )
 }
 
-const hummer: VatPriceFields & { price_isk: number } = {
+const hummer: VatPriceFields & { id: string; price_isk: number } = {
   id: 'cd9e3553-1e25-46e2-bdb6-bb3a997aa362',
   body_type: 'Pick-up',
   price_isk: 16890000,
@@ -101,7 +101,7 @@ assert.equal(hummerDetail.price_includes_vat, undefined)
 assert.equal(hummerDetail.price_isk, 16890000)
 assert.equal(vatIncludedPriceSubtitle(hummerDetail), 'm/VSK')
 
-const maxus: VatPriceFields & { price_isk: number } = {
+const maxus: VatPriceFields & { id: string; price_isk: number } = {
   id: 'c1cebbb5-0a1a-496a-9ef7-19953444e84e',
   body_type: 'Sendibíll',
   price_isk: 4690000,
@@ -111,7 +111,7 @@ assert.equal(maxusDetail.price_includes_vat, undefined)
 assert.equal(maxusDetail.price_isk, 4690000)
 assert.equal(vatIncludedPriceSubtitle(maxusDetail), '+ VSK')
 
-const duster: VatPriceFields & { price_isk: number } = {
+const duster: VatPriceFields & { id: string; price_isk: number } = {
   id: '3740743b-86e6-4efe-8da1-14ea7049189e',
   body_type: 'SUV',
   price_isk: 6690000,
@@ -121,7 +121,7 @@ assert.equal(dusterDetail.price_includes_vat, undefined)
 assert.equal(dusterDetail.price_isk, 6690000)
 assert.equal(vatIncludedPriceSubtitle(dusterDetail), null)
 
-const kia: VatPriceFields & { price_isk: number } = {
+const kia: VatPriceFields & { id: string; price_isk: number } = {
   id: 'ffdac3fc-0103-47b5-a4b8-7adcd1aaaa55',
   body_type: 'SUV',
   price_isk: 8290000,
@@ -129,7 +129,7 @@ const kia: VatPriceFields & { price_isk: number } = {
 assert.equal(vatIncludedPriceSubtitle(withVatFlag(kia)), null)
 assert.equal(kia.price_isk, 8290000)
 
-const volvo: VatPriceFields & { price_isk: number } = {
+const volvo: VatPriceFields & { id: string; price_isk: number } = {
   id: '43e03876-51f3-4ae7-8e59-b0cef11bca9a',
   body_type: 'SUV',
   price_isk: 11480000,
@@ -137,5 +137,54 @@ const volvo: VatPriceFields & { price_isk: number } = {
 const volvoDetail = withVatFlag(volvo)
 assert.equal(volvoDetail.price_isk, 11480000)
 assert.equal(vatIncludedPriceSubtitle(volvoDetail), null)
+
+
+// Per-car vat_label wins over body type and price_includes_vat.
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Pick-up', vat_label: '+ VSK' }), '+ VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Pallbíll', vatLabel: '+ VSK' }), '+ VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Sendibíll', vat_label: 'm/VSK' }), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Pick-up', vat_label: 'none' }), null)
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV', vat_label: 'm/VSK' }), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV', vat_label: '+ VSK' }), '+ VSK')
+assert.equal(
+  vatIncludedPriceSubtitle({ body_type: 'Pick-up', price_includes_vat: true, vat_label: '+ VSK' }),
+  '+ VSK',
+)
+assert.equal(
+  vatIncludedPriceSubtitle({ body_type: 'Sendibíll', price_includes_vat: false, vat_label: '+ VSK' }),
+  '+ VSK',
+)
+// Invalid or empty stored values fall through to the #73 default.
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Pick-up', vat_label: 'án VSK' }), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'SUV', vat_label: '' }), null)
+assert.equal(vatIncludedPriceSubtitle({ body_type: 'Sendibíll', vat_label: null }), '+ VSK')
+
+const f450 = withVatFlag({
+  id: 'fac394f4-2235-411c-9542-6dbc07ad6f81',
+  body_type: 'Pick-up',
+  price_isk: 14990000,
+})
+assert.equal(f450.price_isk, 14990000)
+assert.equal(vatIncludedPriceSubtitle(f450), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ ...f450, vat_label: '+ VSK' }), '+ VSK')
+assert.equal(f450.price_isk, 14990000)
+
+const sierra = withVatFlag({
+  id: '75806238-6776-4936-ab5e-7972940f1989',
+  body_type: 'Pick-up',
+  price_isk: 12990000,
+})
+assert.equal(sierra.price_isk, 12990000)
+assert.equal(vatIncludedPriceSubtitle(sierra), 'm/VSK')
+assert.equal(vatIncludedPriceSubtitle({ ...sierra, vat_label: '+ VSK' }), '+ VSK')
+
+const pacifica = withVatFlag({
+  id: 'ce2620ea-5fef-4ae2-a8a8-3731c74f4540',
+  body_type: 'SUV',
+  price_isk: 6990000,
+})
+assert.equal(pacifica.price_isk, 6990000)
+assert.equal(vatIncludedPriceSubtitle(pacifica), null)
+assert.equal(vatIncludedPriceSubtitle({ ...pacifica, vat_label: null }), null)
 
 console.log('priceVat tests passed')
