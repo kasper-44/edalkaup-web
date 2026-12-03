@@ -39,6 +39,7 @@ export default function CarCard({ car, priority = false, actions }: CarCardProps
             id: car.id,
             bodyType: car.bodyType,
             priceIncludesVat: car.priceIncludesVat,
+            vatLabel: car.vatLabel,
           }),
         )
       : null

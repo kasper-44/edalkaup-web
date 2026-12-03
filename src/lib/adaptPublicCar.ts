@@ -1,6 +1,7 @@
 import { publicCarSlug } from '@/lib/carPath'
 import { priceReduction } from '@/lib/priceReduction'
 import { withVatFlag } from '@/lib/priceVat'
+import { readVatLabel } from '@/lib/vatLabel'
 import { isInTransit } from '@/lib/transit'
 import { readYoutubeVideoId } from '@/lib/youtube'
 
@@ -26,6 +27,7 @@ export function adaptCar(row: any) {
         : typeof car.vat_included === 'boolean'
           ? car.vat_included
           : null,
+    vatLabel: readVatLabel(car.vat_label ?? car.vatLabel),
     priceUSD: undefined,
     mileage: car.mileage_km ?? null,
     color: car.exterior_colour || 'Ótilgreind',
