@@ -5,6 +5,7 @@ import { CAR_UUID_RE, publicCarSlug, shortIdFromSlug } from '@/lib/carPath'
 import { supabase } from '@/lib/supabase'
 import { orderByNewestListing } from '@/lib/publicCarOrder'
 import { adaptCar } from '@/lib/adaptPublicCar'
+import { catalogCar } from '@/lib/catalogCar'
 import { comparePriceReducedFirst } from '@/lib/priceReduction'
 import { withVatFlag } from '@/lib/priceVat'
 import { withPublicYoutube } from '@/lib/youtube'
@@ -38,7 +39,7 @@ const loadPublicRowsCached = unstable_cache(loadPublicRows, ['public-live-cars']
 
 // React cache deduplicates reads within a request. unstable_cache keeps them across requests.
 export const getPublicRows = cache(async (): Promise<any[]> => loadPublicRowsCached())
-export const getPublicCars = cache(async (): Promise<Car[]> => (await getPublicRows()).map(adaptCar))
+export const getPublicCars = cache(async (): Promise<Car[]> => (await getPublicRows()).map((row) => catalogCar(adaptCar(row))))
 
 /**
  * Resolve a public listing from either the legacy UUID or the pretty slug.
