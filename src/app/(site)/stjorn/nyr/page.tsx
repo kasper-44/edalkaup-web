@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AutoGrowTextarea from '@/components/AutoGrowTextarea'
 import { parseYoutubeUrl } from '@/lib/youtube'
+import { parseInternalNote, parseSourceUrl } from '@/lib/adminOnlyFields'
 
 const empty = {
   title: '',
@@ -28,6 +29,8 @@ const empty = {
   description_is: '',
   expected_arrival: '',
   youtube_url: '',
+  source_url: '',
+  internal_note: '',
   in_transit: false,
   goLive: true,
 }
@@ -68,6 +71,13 @@ export default function NewCarPage() {
         throw new Error('Ógild YouTube slóð. Notaðu watch, youtu.be eða shorts.')
       }
 
+      const sourceUrl = parseSourceUrl(form.source_url)
+      if (!sourceUrl.ok) {
+        throw new Error('Ógild slóð á upprunalega auglýsingu. Hún þarf að byrja á http:// eða https://')
+      }
+      const internalNote = parseInternalNote(form.internal_note)
+      if (!internalNote.ok) throw new Error('Innri athugasemd er of löng')
+
       let images: string[] = []
       if (files.length) {
         const folder = `${form.make}-${form.model}-${form.trim}`.replace(/\s+/g, '-')
@@ -87,9 +97,11 @@ export default function NewCarPage() {
         }
       }
 
-      const { in_transit, expected_arrival, youtube_url, goLive, ...fields } = form
-      // Blank stays off the insert so a new car still saves before schema_update_8.sql.
+      const { in_transit, expected_arrival, youtube_url, source_url, internal_note, goLive, ...fields } = form
+      // Blank stays off the insert so a new car still saves before schema_update_8.sql / schema_update_10.sql.
       void youtube_url
+      void source_url
+      void internal_note
       const payload = {
         ...fields,
         year: Number(form.year),
@@ -105,6 +117,8 @@ export default function NewCarPage() {
         ...(in_transit ? { in_transit: true } : {}),
         ...(expected_arrival.trim() ? { expected_arrival: expected_arrival.trim() } : {}),
         ...(youtube ? { youtube_url: youtube } : {}),
+        ...(sourceUrl.value ? { source_url: sourceUrl.value } : {}),
+        ...(internalNote.value ? { internal_note: internalNote.value } : {}),
         price_verified: true,
         specs_verified: true,
         status: goLive ? 'live' : 'draft',
@@ -248,6 +262,32 @@ export default function NewCarPage() {
           <span className="block text-xs text-slate-500 mt-1">
             watch, youtu.be eða shorts. Tómt sýnir ekkert myndband.
           </span>
+        </label>
+
+        <label className="block text-sm mb-4">
+          <span className="text-slate-400">Upprunaleg auglýsing (aðeins stjórnandi, valfrjálst)</span>
+          <input
+            type="url"
+            inputMode="url"
+            value={form.source_url}
+            placeholder="https://…"
+            onChange={(e) => set('source_url', e.target.value)}
+            className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-800 text-white border border-white/10"
+          />
+          <span className="block text-xs text-slate-500 mt-1">Sést hvergi á vefnum.</span>
+        </label>
+
+        <label className="block text-sm mb-4">
+          <span className="text-slate-400">Innri athugasemd (aðeins stjórnandi, valfrjálst)</span>
+          <textarea
+            value={form.internal_note}
+            rows={3}
+            maxLength={4000}
+            placeholder="Kaupverð og athugasemdir"
+            onChange={(e) => set('internal_note', e.target.value)}
+            className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-800 text-white border border-white/10"
+          />
+          <span className="block text-xs text-slate-500 mt-1">Sést hvergi á vefnum.</span>
         </label>
 
         <label className="flex items-center gap-2 mb-4 text-sm">

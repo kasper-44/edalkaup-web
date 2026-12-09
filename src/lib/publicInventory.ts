@@ -5,14 +5,8 @@ import { CAR_UUID_RE, publicCarSlug, shortIdFromSlug } from '@/lib/carPath'
 import { supabase } from '@/lib/supabase'
 import { orderByNewestListing } from '@/lib/publicCarOrder'
 import { adaptCar } from '@/lib/adaptPublicCar'
-import { comparePriceReducedFirst } from '@/lib/priceReduction'
-import { withVatFlag } from '@/lib/priceVat'
-import { withPublicYoutube } from '@/lib/youtube'
+import { preparePublicRows } from '@/lib/publicRows'
 
-export function publicImages(row: { images?: unknown; images_original?: unknown }): string[] {
-  const images = Array.isArray(row.images) && row.images.length ? row.images : row.images_original
-  return Array.isArray(images) ? images.filter((image): image is string => typeof image === 'string' && /^https?:\/\//.test(image)) : []
-}
 /**
  * How long a prerendered public page may serve this inventory before regenerating.
  * Keep the literal in `src/app/layout.tsx` (`export const revalidate`) the same.
@@ -23,12 +17,7 @@ export const PUBLIC_CATALOG_REVALIDATE = 300
 async function loadPublicRows(): Promise<any[]> {
   const { data, error } = await orderByNewestListing(supabase.from('cars').select('*').eq('status', 'live'))
   if (error) throw new Error('Ekki tókst að sækja bíla til sölu.')
-  // youtube_url is added by scripts/schema_update_8.sql. select('*') omits a
-  // column that is not there yet; withPublicYoutube leaves that row unchanged.
-  return (data || [])
-    .map((row: any) => withPublicYoutube({ ...withVatFlag(row), images: publicImages(row) }))
-    .filter((row: any) => row.images.length > 0)
-    .sort(comparePriceReducedFirst)
+  return preparePublicRows(data || [])
 }
 
 const loadPublicRowsCached = unstable_cache(loadPublicRows, ['public-live-cars'], {
