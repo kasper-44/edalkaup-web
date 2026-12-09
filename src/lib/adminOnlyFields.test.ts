@@ -188,6 +188,8 @@ assert.ok(listingChanges(adminCar, { ...draft, internal_note: 'x'.repeat(INTERNA
 const ALLOWED = new Set([
   'src/lib/adminOnlyFields.ts',
   'src/lib/adminOnlyFields.test.ts',
+  'src/lib/carPrivate.ts',
+  'src/lib/carPrivate.test.ts',
   'src/lib/adminListingDraft.ts',
   'src/lib/adminListingDraft.test.ts',
   'src/app/api/admin/cars/route.ts',

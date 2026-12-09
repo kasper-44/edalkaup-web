@@ -4,13 +4,12 @@ import { revalidatePublicCatalog } from '@/lib/revalidateCatalog'
 import { isMissingYoutubeColumn, omitYoutubeIfColumnMissing, parseYoutubeUrl } from '@/lib/youtube'
 import { isMissingVatLabelColumn, omitVatLabelIfColumnMissing, parseVatLabel } from '@/lib/vatLabel'
 import {
-  ADMIN_ONLY_FIELDS,
   isMissingAdminOnlyColumn,
   omitAdminOnlyIfColumnMissing,
   parseInternalNote,
   parseSourceUrl,
-  type AdminOnlyField,
 } from '@/lib/adminOnlyFields'
+import { readCarNotes, withNotes, writeCarNote, type WriteNoteResult } from '@/lib/carPrivate'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,7 +38,10 @@ export async function GET(req: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
-  return NextResponse.json({ cars: data })
+  // internal_note lives in car_private (server-only). Missing table: no notes, no crash.
+  const notes = await readCarNotes(supabaseAdmin, (data || []).map((car: { id: string }) => car.id))
+  if ('error' in notes) return NextResponse.json({ error: notes.error }, { status: 500 })
+  return NextResponse.json({ cars: withNotes(data || [], notes) })
 }
 
 function parseInTransit(value: unknown): { ok: true; value: boolean } | { ok: false } {
@@ -76,21 +78,35 @@ function vatLabelColumnMissingResponse() {
   )
 }
 
-function adminOnlyColumnMissingResponse(column: AdminOnlyField) {
+function sourceUrlColumnMissingResponse() {
   return NextResponse.json(
     {
       error:
-        column === 'source_url'
-          ? 'Dálkurinn source_url er ekki til enn. Keyrðu scripts/schema_update_10.sql í Supabase áður en slóð er vistuð.'
-          : 'Dálkurinn internal_note er ekki til enn. Keyrðu scripts/schema_update_10.sql í Supabase áður en athugasemd er vistuð.',
+        'Dálkurinn source_url er ekki til enn. Keyrðu scripts/schema_update_10.sql í Supabase áður en slóð er vistuð.',
     },
     { status: 503 },
   )
 }
 
+function carPrivateMissingResponse() {
+  return NextResponse.json(
+    {
+      error:
+        'Taflan car_private er ekki til enn. Keyrðu scripts/schema_update_10.sql í Supabase áður en athugasemd er vistuð.',
+    },
+    { status: 503 },
+  )
+}
+
+function noteFailureResponse(result: Extract<WriteNoteResult, { ok: false }>) {
+  if (result.reason === 'missing-table') return carPrivateMissingResponse()
+  if (result.reason === 'no-such-car') return NextResponse.json({ error: 'Bíll fannst ekki' }, { status: 404 })
+  return NextResponse.json({ error: result.message || 'Ekki tókst að vista athugasemd' }, { status: 500 })
+}
+
 /**
  * Write a car row. A column from a not-yet-run migration (youtube_url, vat_label,
- * source_url, internal_note) is treated as empty: clearing it is skipped, setting
+ * source_url) is treated as empty: clearing it is skipped, setting
  * it is refused with 503. PostgREST reports one missing column at a time, so the
  * write is retried until every missing column has been handled.
  */
@@ -112,14 +128,10 @@ async function persistCar(
       const decision = omitVatLabelIfColumnMissing(payload, error)
       if (decision.reject) return { data: null, errorResponse: vatLabelColumnMissingResponse() }
       if (decision.retry) next = decision.row
-    } else {
-      for (const column of ADMIN_ONLY_FIELDS) {
-        if (!isMissingAdminOnlyColumn(column, error)) continue
-        const decision = omitAdminOnlyIfColumnMissing(column, payload, error)
-        if (decision.reject) return { data: null, errorResponse: adminOnlyColumnMissingResponse(column) }
-        if (decision.retry) next = decision.row
-        break
-      }
+    } else if (isMissingAdminOnlyColumn('source_url', error)) {
+      const decision = omitAdminOnlyIfColumnMissing('source_url', payload, error)
+      if (decision.reject) return { data: null, errorResponse: sourceUrlColumnMissingResponse() }
+      if (decision.retry) next = decision.row
     }
 
     if (!next) break
@@ -148,7 +160,7 @@ function parseOptionalNumber(
 //         year?, range_km?, mileage_km?, battery_kwh?, horsepower_hp?, towing_kg?,
 //         drivetrain?, transmission?, fuel_type?, body_type?, engine?, vin?,
 //         in_transit?, expected_arrival?, price_reduced?, previous_price_isk?, youtube_url?,
-//         source_url? (http/https or null), internal_note? (text or null) }  // admin-only, never public
+//         source_url? (http/https or null), internal_note? (text or null, stored in car_private) }  // admin-only, never public
 export async function PATCH(req: Request) {
   if (!isAuthorized(req)) {
     return NextResponse.json({ error: 'Óheimilt' }, { status: 401 })
@@ -265,12 +277,14 @@ export async function PATCH(req: Request) {
     }
     update.source_url = parsed.value
   }
+  // internal_note is not a cars column: it goes to car_private after validation.
+  let note: string | null | undefined
   if (internal_note !== undefined) {
     const parsed = parseInternalNote(internal_note)
     if (!parsed.ok) {
       return NextResponse.json({ error: 'Ógild internal_note' }, { status: 400 })
     }
-    update.internal_note = parsed.value
+    note = parsed.value
   }
 
   if (price_isk !== undefined) {
@@ -331,7 +345,7 @@ export async function PATCH(req: Request) {
     }
     update.status = status
   }
-  if (Object.keys(update).length === 0) {
+  if (Object.keys(update).length === 0 && note === undefined) {
     return NextResponse.json({ error: 'Ekkert til að uppfæra' }, { status: 400 })
   }
 
@@ -371,19 +385,31 @@ export async function PATCH(req: Request) {
     }
   }
 
-  const saved = await persistCar(update, (payload) =>
-    supabaseAdmin.from('cars').update(payload).eq('id', id).select(),
-  )
-  if (saved.errorResponse) return saved.errorResponse
-  const updated = Array.isArray(saved.data) ? saved.data[0] : null
-  if (updated) {
-    revalidatePublicCatalog()
-    return NextResponse.json({ car: updated })
+  // The private note is written first. If car_private does not exist yet (migration not
+  // run) a non-empty note is refused with 503 before anything else is written.
+  if (note !== undefined) {
+    const written = await writeCarNote(supabaseAdmin, String(id), note)
+    if (!written.ok) return noteFailureResponse(written)
   }
-  const current = await supabaseAdmin.from('cars').select('*').eq('id', id).maybeSingle()
-  if (current.error) return NextResponse.json({ error: current.error.message }, { status: 500 })
+
+  let updated: Record<string, unknown> | null = null
+  if (Object.keys(update).length > 0) {
+    const saved = await persistCar(update, (payload) =>
+      supabaseAdmin.from('cars').update(payload).eq('id', id).select(),
+    )
+    if (saved.errorResponse) return saved.errorResponse
+    updated = (Array.isArray(saved.data) ? saved.data[0] : null) as Record<string, unknown> | null
+  }
+  let car: { id: string } | null = updated as { id: string } | null
+  if (!car) {
+    const current = await supabaseAdmin.from('cars').select('*').eq('id', id).maybeSingle()
+    if (current.error) return NextResponse.json({ error: current.error.message }, { status: 500 })
+    car = current.data
+  }
   revalidatePublicCatalog()
-  return NextResponse.json({ car: current.data })
+  if (!car) return NextResponse.json({ car })
+  const notes = await readCarNotes(supabaseAdmin, [car.id])
+  return NextResponse.json({ car: withNotes([car], notes)[0] })
 }
 
 // DELETE /api/admin/cars  -> permanently delete cars
@@ -533,11 +559,18 @@ export async function POST(req: Request) {
     // Blank keeps the existing `source_url: null` default above.
     if (parsed.value !== null) row.source_url = parsed.value
   }
+  let note: string | null = null
   if ('internal_note' in body) {
     const parsed = parseInternalNote(body.internal_note)
     if (!parsed.ok) return NextResponse.json({ error: 'Ógild internal_note' }, { status: 400 })
-    // Omit a blank note so creating a car still works before schema_update_10.sql.
-    if (parsed.value !== null) row.internal_note = parsed.value
+    note = parsed.value
+  }
+  // A note needs car_private. Check it exists before creating the car, so a refused
+  // note never leaves a half-saved car behind.
+  if (note !== null) {
+    const notes = await readCarNotes(supabaseAdmin, ['00000000-0000-0000-0000-000000000000'])
+    if ('error' in notes) return NextResponse.json({ error: notes.error }, { status: 500 })
+    if (!notes.available) return carPrivateMissingResponse()
   }
   if ('youtube_url' in body) {
     const parsed = parseYoutubeUrl(body.youtube_url)
@@ -548,7 +581,17 @@ export async function POST(req: Request) {
 
   const saved = await persistCar(row, (payload) => supabaseAdmin.from('cars').insert(payload).select())
   if (saved.errorResponse) return saved.errorResponse
-  revalidatePublicCatalog()
   const created = Array.isArray(saved.data) ? saved.data[0] : null
-  return NextResponse.json({ car: created }, { status: 201 })
+  if (created && note !== null) {
+    const written = await writeCarNote(supabaseAdmin, String(created.id), note)
+    if (!written.ok) {
+      revalidatePublicCatalog()
+      return NextResponse.json(
+        { error: 'Bíllinn var vistaður en athugasemdin ekki. Opnaðu bílinn og vistaðu athugasemdina aftur.', car: created },
+        { status: 500 },
+      )
+    }
+  }
+  revalidatePublicCatalog()
+  return NextResponse.json({ car: created ? { ...created, ...(note !== null ? { internal_note: note } : {}) } : created }, { status: 201 })
 }

@@ -3,8 +3,11 @@
  * shown in /stjorn only. They must never reach a public page, RSC payload,
  * JSON-LD, sitemap, meta tag or client bundle.
  *
- * - source_url: link to the original source listing (http/https).
- * - internal_note: purchase price and private notes.
+ * - source_url: link to the original source listing (http/https). Lives on `cars`
+ *   (a public source-listing link, so low risk), stripped from every public row.
+ * - internal_note: purchase price and private notes. Lives in the locked-down
+ *   `car_private` table (src/lib/carPrivate.ts), never on `cars`. It is also
+ *   stripped here as defence in depth, in case a column of that name ever appears.
  *
  * The public site still reads `cars` with select('*'), so these keys come back
  * on the raw row as soon as the column exists. `stripAdminOnlyFields` removes
