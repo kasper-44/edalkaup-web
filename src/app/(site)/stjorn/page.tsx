@@ -377,7 +377,27 @@ export default function AdminPage() {
                             </span>
                           )}
                         </div>
+                        {car.internal_note && (
+                          <p
+                            className="mt-1 text-xs text-slate-400 whitespace-pre-line line-clamp-2"
+                            title="Innri athugasemd (aðeins stjórnandi)"
+                          >
+                            🔒 {car.internal_note}
+                          </p>
+                        )}
                       </div>
+                      <div className="flex flex-col items-end gap-1">
+                      {car.source_url && /^https?:\/\//i.test(car.source_url) && (
+                        <a
+                          href={car.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Upprunaleg auglýsing (aðeins stjórnandi)"
+                          className="text-amber-400 text-xs hover:underline whitespace-nowrap"
+                        >
+                          Upprunaleg auglýsing <ArrowIcon />
+                        </a>
+                      )}
                       {car.vin && (
                         <a
                           href={`https://www.google.com/search?q=${encodeURIComponent(car.vin)}`}
@@ -389,6 +409,7 @@ export default function AdminPage() {
                           Leita að VIN <ArrowIcon />
                         </a>
                       )}
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 mt-3">
@@ -797,6 +818,52 @@ export default function AdminPage() {
                       />
                       <span className="block text-xs text-slate-400 mt-1">
                         Valfrjálst. watch, youtu.be eða shorts. Tómt sýnir ekkert myndband.
+                      </span>
+                    </label>
+                    <label className="block text-sm sm:col-span-2">
+                      <span className="text-slate-500">Upprunaleg auglýsing (aðeins stjórnandi)</span>
+                      <input
+                        type="url"
+                        inputMode="url"
+                        value={listingDraft.source_url}
+                        placeholder="https://…"
+                        onChange={(e) =>
+                          setListingDraft((current) =>
+                            current ? { ...current, source_url: e.target.value } : current,
+                          )
+                        }
+                        className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 text-slate-900 border border-black/10 outline-none focus:border-amber-500"
+                      />
+                      {listingDraft.source_url.trim() && /^https?:\/\//i.test(listingDraft.source_url.trim()) && (
+                        <a
+                          href={listingDraft.source_url.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block mt-1 text-xs text-amber-600 hover:underline"
+                        >
+                          Opna upprunalegu auglýsinguna <ArrowIcon />
+                        </a>
+                      )}
+                      <span className="block text-xs text-slate-400 mt-1">
+                        Sést hvergi á vefnum. http:// eða https:// slóð. Tómt eyðir slóðinni.
+                      </span>
+                    </label>
+                    <label className="block text-sm sm:col-span-2">
+                      <span className="text-slate-500">Innri athugasemd (aðeins stjórnandi)</span>
+                      <textarea
+                        value={listingDraft.internal_note}
+                        rows={3}
+                        maxLength={4000}
+                        placeholder="Kaupverð og athugasemdir"
+                        onChange={(e) =>
+                          setListingDraft((current) =>
+                            current ? { ...current, internal_note: e.target.value } : current,
+                          )
+                        }
+                        className="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 text-slate-900 border border-black/10 outline-none focus:border-amber-500"
+                      />
+                      <span className="block text-xs text-slate-400 mt-1">
+                        Sést hvergi á vefnum. Kaupverð og minnispunktar.
                       </span>
                     </label>
                     <label className="block text-sm">

@@ -1,5 +1,6 @@
 import { canonicalYoutubeInput, parseYoutubeUrl, readYoutubeVideoId } from '@/lib/youtube'
 import { readVatLabel, type StoredVatLabel } from '@/lib/vatLabel'
+import { parseInternalNote, parseSourceUrl } from '@/lib/adminOnlyFields'
 
 export interface Car {
   id: string
@@ -33,7 +34,10 @@ export interface Car {
   images: string[] | null
   images_original: string[] | null
   description_is: string | null
+  /** Admin-only: link to the original source listing. Never public. */
   source_url: string | null
+  /** Admin-only: purchase price and notes. Absent until schema_update_10.sql has run. Never public. */
+  internal_note?: string | null
   vin: string | null
   last_seen_at: string | null
   status: string
@@ -80,6 +84,8 @@ export interface ListingDraft {
   in_transit: boolean
   expected_arrival: string
   youtube_url: string
+  source_url: string
+  internal_note: string
 }
 
 export type ListingTextKey = {
@@ -147,6 +153,8 @@ export function draftFromCar(car: Car): ListingDraft {
     in_transit: car.in_transit === true,
     expected_arrival: text(car.expected_arrival),
     youtube_url: canonicalYoutubeInput(car.youtube_url),
+    source_url: text(car.source_url),
+    internal_note: text(car.internal_note),
   }
 }
 
@@ -259,6 +267,17 @@ export function listingChanges(
   if (!youtube.ok) return { error: 'Ógild YouTube slóð', payload: {} }
   if (youtube.id !== readYoutubeVideoId(car.youtube_url)) {
     payload.youtube_url = youtube.id ? draft.youtube_url.trim() : null
+  }
+
+  if (changed('source_url')) {
+    const parsed = parseSourceUrl(draft.source_url)
+    if (!parsed.ok) return { error: 'Ógild slóð á upprunalega auglýsingu (þarf að byrja á http:// eða https://)', payload: {} }
+    payload.source_url = parsed.value
+  }
+  if (changed('internal_note')) {
+    const parsed = parseInternalNote(draft.internal_note)
+    if (!parsed.ok) return { error: 'Innri athugasemd er of löng', payload: {} }
+    payload.internal_note = parsed.value
   }
 
   if (draft.in_transit !== Boolean(car.in_transit)) payload.in_transit = draft.in_transit

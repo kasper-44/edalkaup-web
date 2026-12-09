@@ -3,6 +3,14 @@ import { supabaseAdmin, isAuthorized } from '@/lib/supabaseAdmin'
 import { revalidatePublicCatalog } from '@/lib/revalidateCatalog'
 import { isMissingYoutubeColumn, omitYoutubeIfColumnMissing, parseYoutubeUrl } from '@/lib/youtube'
 import { isMissingVatLabelColumn, omitVatLabelIfColumnMissing, parseVatLabel } from '@/lib/vatLabel'
+import {
+  ADMIN_ONLY_FIELDS,
+  isMissingAdminOnlyColumn,
+  omitAdminOnlyIfColumnMissing,
+  parseInternalNote,
+  parseSourceUrl,
+  type AdminOnlyField,
+} from '@/lib/adminOnlyFields'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,30 +76,56 @@ function vatLabelColumnMissingResponse() {
   )
 }
 
-/** Write a car row. A missing youtube_url column is empty: clearing it is skipped, setting it is refused. */
+function adminOnlyColumnMissingResponse(column: AdminOnlyField) {
+  return NextResponse.json(
+    {
+      error:
+        column === 'source_url'
+          ? 'Dálkurinn source_url er ekki til enn. Keyrðu scripts/schema_update_10.sql í Supabase áður en slóð er vistuð.'
+          : 'Dálkurinn internal_note er ekki til enn. Keyrðu scripts/schema_update_10.sql í Supabase áður en athugasemd er vistuð.',
+    },
+    { status: 503 },
+  )
+}
+
+/**
+ * Write a car row. A column from a not-yet-run migration (youtube_url, vat_label,
+ * source_url, internal_note) is treated as empty: clearing it is skipped, setting
+ * it is refused with 503. PostgREST reports one missing column at a time, so the
+ * write is retried until every missing column has been handled.
+ */
 async function persistCar(
   row: Record<string, unknown>,
   run: (payload: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>,
 ): Promise<{ data: unknown; errorResponse: NextResponse | null }> {
   let payload = row
   let result = await run(payload)
-  if (result.error && isMissingYoutubeColumn(result.error)) {
-    const decision = omitYoutubeIfColumnMissing(payload, result.error)
-    if (decision.reject) return { data: null, errorResponse: youtubeColumnMissingResponse() }
-    if (decision.retry) {
-      if (Object.keys(decision.row).length === 0) return { data: null, errorResponse: null }
-      payload = decision.row
-      result = await run(payload)
+  for (let attempt = 0; attempt < 8 && result.error; attempt++) {
+    const error = result.error
+    let next: Record<string, unknown> | null = null
+
+    if (isMissingYoutubeColumn(error)) {
+      const decision = omitYoutubeIfColumnMissing(payload, error)
+      if (decision.reject) return { data: null, errorResponse: youtubeColumnMissingResponse() }
+      if (decision.retry) next = decision.row
+    } else if (isMissingVatLabelColumn(error)) {
+      const decision = omitVatLabelIfColumnMissing(payload, error)
+      if (decision.reject) return { data: null, errorResponse: vatLabelColumnMissingResponse() }
+      if (decision.retry) next = decision.row
+    } else {
+      for (const column of ADMIN_ONLY_FIELDS) {
+        if (!isMissingAdminOnlyColumn(column, error)) continue
+        const decision = omitAdminOnlyIfColumnMissing(column, payload, error)
+        if (decision.reject) return { data: null, errorResponse: adminOnlyColumnMissingResponse(column) }
+        if (decision.retry) next = decision.row
+        break
+      }
     }
-  }
-  if (result.error && isMissingVatLabelColumn(result.error)) {
-    const decision = omitVatLabelIfColumnMissing(payload, result.error)
-    if (decision.reject) return { data: null, errorResponse: vatLabelColumnMissingResponse() }
-    if (decision.retry) {
-      if (Object.keys(decision.row).length === 0) return { data: null, errorResponse: null }
-      payload = decision.row
-      result = await run(payload)
-    }
+
+    if (!next) break
+    if (Object.keys(next).length === 0) return { data: null, errorResponse: null }
+    payload = next
+    result = await run(payload)
   }
   if (result.error) {
     return { data: null, errorResponse: NextResponse.json({ error: result.error.message }, { status: 500 }) }
@@ -113,7 +147,8 @@ function parseOptionalNumber(
 //         description_is?, seats?, doors?, colour?, exterior_colour?, interior_colour?,
 //         year?, range_km?, mileage_km?, battery_kwh?, horsepower_hp?, towing_kg?,
 //         drivetrain?, transmission?, fuel_type?, body_type?, engine?, vin?,
-//         in_transit?, expected_arrival?, price_reduced?, previous_price_isk?, youtube_url? }
+//         in_transit?, expected_arrival?, price_reduced?, previous_price_isk?, youtube_url?,
+//         source_url? (http/https or null), internal_note? (text or null) }  // admin-only, never public
 export async function PATCH(req: Request) {
   if (!isAuthorized(req)) {
     return NextResponse.json({ error: 'Óheimilt' }, { status: 401 })
@@ -155,6 +190,8 @@ export async function PATCH(req: Request) {
     price_reduced,
     previous_price_isk,
     youtube_url,
+    source_url,
+    internal_note,
   } = body
   if (!id) {
     return NextResponse.json({ error: 'Vantar id' }, { status: 400 })
@@ -219,6 +256,21 @@ export async function PATCH(req: Request) {
     const parsed = parseYoutubeUrl(youtube_url)
     if (!parsed.ok) return NextResponse.json({ error: 'Ógild YouTube slóð' }, { status: 400 })
     update.youtube_url = parsed.id
+  }
+
+  if (source_url !== undefined) {
+    const parsed = parseSourceUrl(source_url)
+    if (!parsed.ok) {
+      return NextResponse.json({ error: 'Ógild source_url: slóðin þarf að byrja á http:// eða https://' }, { status: 400 })
+    }
+    update.source_url = parsed.value
+  }
+  if (internal_note !== undefined) {
+    const parsed = parseInternalNote(internal_note)
+    if (!parsed.ok) {
+      return NextResponse.json({ error: 'Ógild internal_note' }, { status: 400 })
+    }
+    update.internal_note = parsed.value
   }
 
   if (price_isk !== undefined) {
@@ -472,6 +524,20 @@ export async function POST(req: Request) {
     const parsed = parseExpectedArrival(body.expected_arrival)
     if (!parsed.ok) return NextResponse.json({ error: 'Væntanleg komu er of löng' }, { status: 400 })
     row.expected_arrival = parsed.value
+  }
+  if ('source_url' in body) {
+    const parsed = parseSourceUrl(body.source_url)
+    if (!parsed.ok) {
+      return NextResponse.json({ error: 'Ógild source_url: slóðin þarf að byrja á http:// eða https://' }, { status: 400 })
+    }
+    // Blank keeps the existing `source_url: null` default above.
+    if (parsed.value !== null) row.source_url = parsed.value
+  }
+  if ('internal_note' in body) {
+    const parsed = parseInternalNote(body.internal_note)
+    if (!parsed.ok) return NextResponse.json({ error: 'Ógild internal_note' }, { status: 400 })
+    // Omit a blank note so creating a car still works before schema_update_10.sql.
+    if (parsed.value !== null) row.internal_note = parsed.value
   }
   if ('youtube_url' in body) {
     const parsed = parseYoutubeUrl(body.youtube_url)

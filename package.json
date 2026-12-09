@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --require ./scripts/register-tests.cjs --test src/lib/*.test.ts scripts/contact-route.test.cjs",
-    "indexnow:ping": "node scripts/indexnow-ping.mjs"
+    "test": "node --require ./scripts/register-tests.cjs --test src/lib/*.test.ts scripts/contact-route.test.cjs scripts/admin-cars-route.test.cjs",
+    "indexnow:ping": "node scripts/indexnow-ping.mjs",
+    "leak:check": "node scripts/public-leak-check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",
