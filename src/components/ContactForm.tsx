@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { DEALER_EMAIL, DEALER_PHONE_TEL } from '@/lib/site'
+import { trackAdsLeadForm } from '@/lib/analytics'
 
 interface ContactFormProps {
   carTitle?: string
@@ -81,6 +82,7 @@ export default function ContactForm({
         if (typeof w.gtag === 'function') {
           w.gtag('event', 'generate_lead', { item_name: inquiryCar || 'Almenn fyrirspurn' })
         }
+        trackAdsLeadForm()
       } catch {
         /* ignore tracking errors */
       }

@@ -1,6 +1,7 @@
 'use client'
 
 import Script from 'next/script'
+import { GOOGLE_ADS_ID } from '@/lib/analytics'
 
 /**
  * Marketing tracking: Meta (Facebook) Pixel + Google tag (gtag).
@@ -8,6 +9,7 @@ import Script from 'next/script'
  * IDs are read from public env vars so nothing is hard-coded:
  *   NEXT_PUBLIC_META_PIXEL_ID   e.g. "123456789012345"
  *   NEXT_PUBLIC_GA_ID           e.g. "G-XXXXXXX" (GA4) or "AW-XXXXXXX" (Google Ads)
+ *   NEXT_PUBLIC_GOOGLE_ADS_ID   optional override of the Ads tag (defaults to account 722-062-9954)
  *
  * Each block only renders when its ID is present, so the site works with
  * neither, one, or both configured. Add the IDs in Vercel, then Settings, then
@@ -16,6 +18,9 @@ import Script from 'next/script'
 export default function Analytics() {
   const pixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID
   const gaId = process.env.NEXT_PUBLIC_GA_ID
+  // The Ads tag always loads so conversions can be reported. GA4 is added when its ID is set.
+  const configIds = Array.from(new Set([GOOGLE_ADS_ID, gaId].filter((id): id is string => Boolean(id))))
+  const loaderId = configIds[0]
 
   return (
     <>
@@ -49,11 +54,11 @@ export default function Analytics() {
         </>
       )}
 
-      {/* Google tag (GA4 / Google Ads) */}
-      {gaId && (
+      {/* Google tag: Google Ads account (conversions) and, when set, GA4 */}
+      {loaderId && (
         <>
           <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+            src={`https://www.googletagmanager.com/gtag/js?id=${loaderId}`}
             strategy="afterInteractive"
           />
           <Script id="google-tag" strategy="afterInteractive">
@@ -61,7 +66,7 @@ export default function Analytics() {
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${gaId}');
+              ${configIds.map((id) => `gtag('config', '${id}');`).join('\n              ')}
             `}
           </Script>
         </>
