@@ -251,6 +251,26 @@ export function siteDealerJsonLd() {
   }
 }
 
+const USED_CONDITION = 'https://schema.org/UsedCondition'
+const NEW_CONDITION = 'https://schema.org/NewCondition'
+
+/**
+ * The Cadillac Vistiq listing says "óskráður nýr bíll, ekinn 25 km".
+ * Mileage alone would mark that car used, and the car record has no
+ * Icelandic-registration field, so this UUID is the only override.
+ * TODO: move this to a car-record field once registration is stored on the row.
+ */
+const NEW_CONDITION_CAR_IDS = new Set(['d4697aa7-e980-483f-962d-690ffc0d1f2c'])
+
+/** UsedCondition when mileage_km > 0. Omitted when mileage is null or 0, except the override set. */
+export function vehicleItemCondition(car: Pick<ListingCar, 'id' | 'mileage_km'>): string | undefined {
+  const id = typeof car.id === 'string' ? car.id.trim().toLowerCase() : ''
+  if (NEW_CONDITION_CAR_IDS.has(id)) return NEW_CONDITION
+  const km = mileageKm(car.mileage_km)
+  if (km != null && km > 0) return USED_CONDITION
+  return undefined
+}
+
 export function carJsonLd(car: ListingCar, slug: string) {
   const url = listingCanonical(slug)
   const colour = knownExteriorColour(car)
@@ -269,7 +289,8 @@ export function carJsonLd(car: ListingCar, slug: string) {
   const configuration = presentText(car.trim)
   if (configuration) jsonLd.vehicleConfiguration = configuration
 
-  if (km != null && km > 0) jsonLd.itemCondition = 'https://schema.org/UsedCondition'
+  const condition = vehicleItemCondition(car)
+  if (condition) jsonLd.itemCondition = condition
   if (colour) jsonLd.color = colour
   // VIN stays off the visible spec list. Emit it in structured data only when the row has one.
   const vin = presentText(car.vin)
