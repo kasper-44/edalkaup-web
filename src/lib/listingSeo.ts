@@ -192,8 +192,14 @@ export function listingColourPhrase(car: Pick<ListingCar, 'exterior_colour' | 'c
  * model lines; the country phrase targets model + place queries in Iceland.
  * Uniqueness wins over the ~60 character guideline.
  */
+function listingTitleWithYear(car: ListingCar): string {
+  const title = vehicleTitle(car)
+  const year = Number.isInteger(car.year) && car.year >= 1886 && car.year <= 2100 ? String(car.year) : ''
+  return year && !title.split(/\D+/).includes(year) ? `${title} ${year}` : title
+}
+
 export function listingDocumentTitle(car: ListingCar): string {
-  const parts = [vehicleTitle(car), listingColourPhrase(car), mileagePhrase(car.mileage_km)].filter(Boolean)
+  const parts = [listingTitleWithYear(car), listingColourPhrase(car), mileagePhrase(car.mileage_km)].filter(Boolean)
   return `${parts.join(', ')} | Til sölu á Íslandi`
 }
 

@@ -90,57 +90,61 @@ export default function CarDetail({ car }: { car: any }) {
   return (
     <div className="bg-gray-50 dark:bg-navy-900">
       <div className="site-offset">
-        <div className="relative">
-          {car.images && car.images.length > 0 ? (
-            <CarGallery images={car.images} alt={title} overlay={<ListingRibbons kinds={ribbons} size="hero" />} />
-          ) : (
-            <div className="flex aspect-[16/10] items-center justify-center bg-gray-100 lg:h-[min(38vh,400px)] lg:aspect-auto dark:bg-navy-800">
-              <p className="text-gray-400">Engar myndir</p>
-            </div>
-          )}
-        </div>
-
-        <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:max-w-4xl lg:py-8">
-          {reviewId ? <YouTubeReview videoId={reviewId} carName={title} /> : null}
-          <nav aria-label="Slóð" className="mb-3 text-sm text-gray-600 dark:text-slate-300">
-            <Link href="/bilar" className="hover:text-accent">Bílar</Link>
-            <span className="mx-2" aria-hidden="true">/</span>
-            <span className="text-gray-900 dark:text-white">{title}</span>
-          </nav>
-
-          <h1 className="display-headline display-headline-lg text-gray-900 dark:text-white">{title}</h1>
-          {arrival && <p className="mt-2 text-sm font-medium text-amber-800 dark:text-amber-300">{arrival}</p>}
-
-          <div className="mt-4">
-            <StruckPrice
-              current={car.price_isk}
-              previous={reduction.previousPrice}
-              reduced={reduction.reduced}
-              className="text-3xl font-black tracking-tight text-gray-900 sm:text-4xl dark:text-white"
-              previousClassName="text-lg font-semibold text-gray-500 line-through decoration-2 dark:text-slate-400"
-              emptyLabel="Verð óákveðið"
-            />
-            {vatSubtitle && <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">{vatSubtitle}</p>}
-          </div>
-
-          <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {facts.map((fact) => (
-              <div key={fact.label} className="rounded-xl border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-navy-800">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-slate-400">{fact.label}</dt>
-                <dd className="mt-0.5 text-sm font-black tracking-tight text-gray-900 dark:text-white">{fact.value}</dd>
+        <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8 lg:px-8 lg:pt-8">
+          <div className="relative lg:overflow-hidden lg:rounded-2xl">
+            {car.images && car.images.length > 0 ? (
+              <CarGallery images={car.images} alt={title} overlay={<ListingRibbons kinds={ribbons} size="hero" />} />
+            ) : (
+              <div className="flex aspect-[16/10] items-center justify-center bg-gray-100  dark:bg-navy-800">
+                <p className="text-gray-400">Engar myndir</p>
               </div>
-            ))}
-          </dl>
-
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <CallLink placement="car_detail" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-3 text-base font-semibold text-navy-900 hover:bg-accent-light">
-              Hringja
-            </CallLink>
-            <button type="button" onClick={goToInquiry} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-navy-900 bg-navy-900 px-3 text-base font-semibold text-white hover:bg-navy-800 dark:border-white/15">
-              Senda fyrirspurn
-            </button>
+            )}
           </div>
 
+          <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 lg:max-w-none lg:px-0 lg:py-3">
+            <nav aria-label="Slóð" className="mb-3 text-sm text-gray-600 dark:text-slate-300">
+              <Link href="/bilar" className="hover:text-accent">Bílar</Link>
+              <span className="mx-2" aria-hidden="true">/</span>
+              <span className="text-gray-900 dark:text-white">{title}</span>
+            </nav>
+
+            <h1 className="display-headline display-headline-lg text-gray-900 dark:text-white">{title}</h1>
+            {arrival && <p className="mt-2 text-sm font-medium text-amber-800 dark:text-amber-300">{arrival}</p>}
+
+            <div className="mt-4">
+              <StruckPrice
+                current={car.price_isk}
+                previous={reduction.previousPrice}
+                reduced={reduction.reduced}
+                className="text-3xl font-black tracking-tight text-gray-900 sm:text-4xl dark:text-white"
+                previousClassName="text-lg font-semibold text-gray-500 line-through decoration-2 dark:text-slate-400"
+                emptyLabel="Verð óákveðið"
+              />
+              {vatSubtitle && <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">{vatSubtitle}</p>}
+            </div>
+
+            <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+              {facts.map((fact) => (
+                <div key={fact.label} className="rounded-xl border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-navy-800">
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-slate-400">{fact.label}</dt>
+                  <dd className="mt-0.5 text-sm font-black tracking-tight text-gray-900 dark:text-white">{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <CallLink placement="car_detail" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-3 text-base font-semibold text-navy-900 hover:bg-accent-light">
+                Hringja
+              </CallLink>
+              <button type="button" onClick={goToInquiry} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-navy-900 bg-navy-900 px-3 text-base font-semibold text-white hover:bg-navy-800 dark:border-white/15">
+                Senda fyrirspurn
+              </button>
+            </div>
+
+          </div>
+        </div>
+      <div className="mx-auto max-w-3xl px-4 pb-6 sm:px-6 lg:max-w-4xl lg:pb-8">
+          {reviewId ? <YouTubeReview videoId={reviewId} carName={title} /> : null}
           {description && (
             <section className="dealer-card mt-8 p-6 sm:p-8">
               <h2 className="mb-4 text-lg font-black uppercase tracking-tight text-gray-900 dark:text-white">Lýsing</h2>
