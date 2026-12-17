@@ -78,17 +78,17 @@ const sequoia: ListingCar = {
 
 assert.equal(
   listingDocumentTitle(sierraWhite),
-  'GMC Sierra Denali MAX RANGE, hvítur, 5.000 km | Til sölu á Íslandi',
+  'GMC Sierra Denali MAX RANGE 2026, hvítur, 5.000 km | Til sölu á Íslandi',
 )
 assert.equal(
   listingDocumentTitle(sierraRed),
-  'GMC Sierra Denali MAX RANGE, dökkrautt, 44.000 km | Til sölu á Íslandi',
+  'GMC Sierra Denali MAX RANGE 2026, dökkrautt, 44.000 km | Til sölu á Íslandi',
 )
 assert.notEqual(listingDocumentTitle(sierraWhite), listingDocumentTitle(sierraRed))
 
 assert.equal(
   listingDocumentTitle(grenadier),
-  'Ineos Grenadier Off-Road pakki, ljósbrúnn, 36.000 km | Til sölu á Íslandi',
+  'Ineos Grenadier Off-Road pakki 2023, ljósbrúnn, 36.000 km | Til sölu á Íslandi',
 )
 assert.equal(
   listingMetaDescription(grenadier),
@@ -99,8 +99,10 @@ assert.equal(listingMetaDescription(grenadier).includes(formatPrice(grenadier.pr
 
 assert.equal(
   listingDocumentTitle(transit),
-  'Ford Transit Custom L1H1, dökkgrár, 182.000 km | Til sölu á Íslandi',
+  'Ford Transit Custom L1H1 2020, dökkgrár, 182.000 km | Til sölu á Íslandi',
 )
+assert.equal(listingDocumentTitle({ ...sierraWhite, year: 0 }), 'GMC Sierra Denali MAX RANGE, hvítur, 5.000 km | Til sölu á Íslandi')
+assert.equal(listingDocumentTitle({ ...sierraWhite, model: 'Sierra 2026' }), 'GMC Sierra 2026 Denali MAX RANGE, hvítur, 5.000 km | Til sölu á Íslandi')
 assert.equal(listingMetaDescription(transit).includes('Norður-Ameríku'), false)
 assert.equal(listingMetaDescription(transit).includes('2.890.000 kr.'), true)
 assert.equal(listingMetaDescription(transit).includes('kr..'), false)
