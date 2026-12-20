@@ -20,22 +20,6 @@ export function vehicleParagraphs(raw: unknown): VehicleParagraph[] {
   })
 }
 
-// Quote complete, labelled history bullets only from the seller's existing
-// factual lists. Leave prose, optional equipment and separate caveats intact
-// in the full description. No status, dates or values are inferred.
-export function historyBullets(paragraphs: VehicleParagraph[]) {
-  const facts = new Set<string>()
-  for (const { heading, lines } of paragraphs) {
-    if (!heading || !/^(?:helstu atriði|tæknilýsing(?: \([^()]+\))?|búnaður|skráning og skoðun|þjónustusaga):?$/iu.test(heading)) continue
-    if (!lines.every(line => /^[•●]/.test(line))) continue
-    for (const line of lines) {
-      const text = line.replace(/^[•●]\s*/, '')
-      if (/^(?:fyrst skráður|fyrsta skráning|næsta skoðun|síðasta skoðun|síðasta þjónusta|þjónustubók|þjónustusaga)(?:[:\s]|$)/iu.test(text)) facts.add(text)
-    }
-  }
-  return [...facts]
-}
-
 function simplify(value: string) {
   return transliterateIcelandic(value).toLowerCase()
 }

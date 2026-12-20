@@ -4,7 +4,7 @@ import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { DEALER_EMAIL } from '@/lib/site'
 import { isQuoteBrand, quoteBrands } from '@/lib/quoteBrand'
 import { trackInquiry } from '@/lib/analytics'
-import { inquiryAccepted, toggleQuestion, vehicleQuestions, type InquirySource } from '@/lib/inquiry'
+import { inquiryAccepted, type InquirySource } from '@/lib/inquiry'
 import CallLink from '@/components/CallLink'
 import ArrowIcon from '@/components/ArrowIcon'
 
@@ -19,7 +19,6 @@ interface ContactFormProps {
   reserveCorner?: boolean
   draft?: { value: string; change: (message: string) => void }
   onAccepted?: () => void
-  electric?: boolean
 }
 
 // Until the JSON handler is attached a native form submission cannot send a request.
@@ -46,7 +45,7 @@ type MarketingWindow = Window & {
 }
 
 export default function ContactForm({
-  carTitle, carUrl, carVin, electric = false, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
+  carTitle, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
 }: ContactFormProps) {
   const formId = useId()
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer)
@@ -187,34 +186,13 @@ export default function ContactForm({
       </div>
       <div>
         <label htmlFor={formId + '-message'} className={labelClass}>Skilaboð</label>
-        {carTitle && (
-          <div role="group" aria-label="Veldu spurningar" className="mb-3">
-            <p className="mb-2 text-sm text-gray-600 dark:text-slate-300">Veldu spurningu eða skrifaðu þína eigin.</p>
-            <div className="flex flex-wrap gap-1.5">
-              {vehicleQuestions.filter(item => electric || item.label !== 'Rafhlaða').map(({ label, text }) => {
-                const selected = message.split('\n').includes(text)
-                const next = toggleQuestion(message, text)
-                return (
-                  <button key={label} data-question={label} type="button" aria-pressed={selected} disabled={sending || next.length > maxMessageLength}
-                    onClick={() => { markStarted(); setMessage(next) }}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-left text-[13px] font-semibold hover:border-accent-dark disabled:opacity-60 aria-pressed:border-accent aria-pressed:bg-accent/20 dark:border-slate-600 dark:aria-pressed:border-accent">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d={selected ? 'M2 8l4 4 8-8' : 'M8 2v12M2 8h12'} />
-                    </svg>
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
         <textarea id={formId + '-message'} name="message" maxLength={maxMessageLength} rows={quote || source === 'samanburdur' ? 7 : compact ? 3 : 4} required
           value={message}
           onChange={e => setMessage(e.currentTarget.value)}
           ref={node => { if (node && node.validity.customError) validate(node) }}
           onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)}
           className={inputClass + ' block min-h-20 resize-y'}
-          placeholder={quote ? quote.prompt : carTitle ? 'Hvað viltu vita um bílinn?' : 'Hvaða bíl hefurðu áhuga á og hvað viltu vita?'} />
+          placeholder={quote ? quote.prompt : carTitle ? 'Skrifaðu skilaboðin þín hér' : 'Hvaða bíl hefurðu áhuga á?'} />
       </div>
       <p className="text-xs leading-relaxed text-gray-600 dark:text-slate-300">Við notum upplýsingarnar til að svara fyrirspurninni þinni.</p>
       {error && (

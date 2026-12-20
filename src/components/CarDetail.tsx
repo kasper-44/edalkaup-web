@@ -18,8 +18,7 @@ import { vatIncludedPriceSubtitle, type VatPriceFields } from '@/lib/priceVat'
 import { formatIskNumber } from '@/lib/formatIsk'
 import { DEALER_PHONE_DISPLAY, DEALER_SAME_AS, SITE_ORIGIN } from '@/lib/site'
 import { expectedArrivalLabel, isInTransit } from '@/lib/transit'
-import { historyBullets, vehicleParagraphs } from '@/lib/vehicleDescription'
-import type { vehicleQuestions } from '@/lib/inquiry'
+import { vehicleParagraphs } from '@/lib/vehicleDescription'
 import VehicleDescription from '@/components/VehicleDescription'
 import ShareButtons from '@/components/ShareButtons'
 import { goToInquiry } from '@/lib/goToInquiry'
@@ -74,27 +73,6 @@ function quantity(value: number | null | undefined, unit?: string) {
 const jump = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-semibold text-accent-dark underline decoration-accent/65 underline-offset-4 hover:decoration-current dark:text-accent'
 const contactLink = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:border-accent-dark dark:border-slate-600 dark:hover:border-accent'
 
-function Ask({ topic, children, row = false }: { topic: typeof vehicleQuestions[number]['label']; children: React.ReactNode; row?: boolean }) {
-  return (
-    <a
-      className={row ? 'inline-flex min-h-12 w-full items-center justify-between gap-3 py-2 text-sm font-semibold hover:text-accent-dark dark:hover:text-accent' : jump}
-      href="#fyrirspurn"
-      onClick={event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        event.preventDefault()
-        // Use the form's own action so the question remains editable. A
-        // second tap should never remove the question or overwrite a draft.
-        const option = document.querySelector<HTMLButtonElement>(`#fyrirspurn button[data-question="${topic}"]`)
-        if (option && !option.disabled && option.getAttribute('aria-pressed') === 'false') option.click()
-        goToInquiry()
-      }}
-    >
-      {children}
-      {row && <ArrowIcon direction="right" />}
-    </a>
-  )
-}
-
 export default function CarDetail({ car, hasRelated = false }: { car: DetailCar; hasRelated?: boolean }) {
   const { saved, toggle, persistent } = useSavedCars()
   const title = vehicleTitle(car)
@@ -112,7 +90,6 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
   const listingUrl = `${SITE_ORIGIN}/bilar/${slug}`
   const vatSubtitle = (car.price_isk ?? 0) > 0 ? vatIncludedPriceSubtitle(car) : null
   const paragraphs = vehicleParagraphs(car.description_is)
-  const history = historyBullets(paragraphs)
   const savedThis = saved.includes(car.id)
   const km = mileageKm(car.mileage_km)
   const fuel = fuelLabel(car.fuel_type || '')
@@ -210,21 +187,16 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
             {vatSubtitle === '+ VSK' ? 'Virðisaukaskattur bætist við verðið.' : 'Virðisaukaskattur er innifalinn.'}
           </p>}
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-4">
+          <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5 text-sm font-medium">
               <svg viewBox="0 0 24 24" className="size-[1.1rem] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="2.75" />
               </svg>
               Til sölu{supply && ` · ${supply}`}
             </span>
-            {!inTransit && country === 'IS'
-              ? <Ask topic="Skoðun">Spyrja um skoðun</Ask>
-              : <Ask topic="Framboð og afhending">{supply ? 'Spyrja um afhendingu' : 'Spyrja um staðsetningu'}</Ask>}
+            <span className="text-xs text-slate-600 dark:text-slate-300">Auglýsing {shortCarId(car.id).toUpperCase()}</span>
           </div>
-          {arrival ? <p className="mb-2 text-sm font-medium text-accent-dark dark:text-accent">{arrival}</p>
-            : <p className="-mt-1 mb-3 text-sm text-slate-600 dark:text-slate-300">
-              {!inTransit && country === 'IS' ? 'Staðfesta þarf stað og tíma fyrir skoðun.' : 'Staðfesta þarf staðsetningu og afhendingartíma.'}
-            </p>}
+          {arrival && <p className="mb-2 text-sm font-medium text-accent-dark dark:text-accent">{arrival}</p>}
 
           <dl className="grid grid-cols-2 gap-x-5 gap-y-3 border-y border-black/10 py-4 sm:grid-cols-3 lg:grid-cols-2 dark:border-white/15">
             {highlights.map(fact => (
@@ -248,30 +220,6 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
 
       <div className="mx-auto grid max-w-3xl items-start gap-8 px-4 pt-5 pb-8 sm:px-6 lg:max-w-7xl lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:px-8 lg:py-10">
         <div className="min-w-0 space-y-8">
-          <section aria-labelledby="astand-heading" className="dealer-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="astand-heading" className="text-xl font-semibold tracking-tight">Ástand og afhending</h2>
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Auglýsing {shortCarId(car.id).toUpperCase()}</span>
-            </div>
-            {history.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-1.5 text-sm text-slate-600 dark:text-slate-300">Úr lýsingu seljanda</p>
-                <ul className="list-disc space-y-1 pl-5 text-sm font-medium marker:text-accent-dark dark:marker:text-accent">
-                  {history.map(line => <li key={line}>{line}</li>)}
-                </ul>
-              </div>
-            )}
-            <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Fáðu upplýsingar um þjónustusögu, hvort bíllinn hafi orðið fyrir tjóni og hvaða ábyrgð sé eftir.
-              {electric && range.value && ' Uppgefin drægni segir ekki til um heilsu rafhlöðunnar.'}
-            </p>
-            <div className="mt-3 divide-y divide-black/10 border-t border-black/10 lg:hidden dark:divide-white/15 dark:border-white/15">
-              {!seats.value && <Ask row topic="Sæti og búnaður">Staðfesta sætafjölda og búnað</Ask>}
-              <Ask row topic="Ástand og saga">Spyrja um ástand, þjónustusögu og ábyrgð</Ask>
-              {electric && <Ask row topic="Rafhlaða">Spyrja um heilsu rafhlöðunnar</Ask>}
-              <Ask row topic="Heildarverð">Fá heildarverð við afhendingu</Ask>
-            </div>
-          </section>
           {specs.length > 0 && (
             <section id="taekni" aria-labelledby="taekni-heading">
               <h2 id="taekni-heading" className="mb-2 text-2xl font-semibold tracking-tight">Tæknilegar upplýsingar</h2>
@@ -293,7 +241,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
           {reviewId && <div id="myndband"><YouTubeReview videoId={reviewId} carName={title} /></div>}
         </div>
         <div id="fyrirspurn" className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
-          <ContactForm carTitle={title} carUrl={listingUrl} carVin={car.vin || undefined} electric={electric} source="bilur" />
+          <ContactForm carTitle={title} carUrl={listingUrl} carVin={car.vin || undefined} source="bilur" />
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={`https://wa.me/3546992011?text=${encodeURIComponent(`Hæ, ég hef áhuga á ${title}. ${listingUrl}`)}`}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { historyBullets, searchVehicleDescription, vehicleParagraphs } from './vehicleDescription'
+import { searchVehicleDescription, vehicleParagraphs } from './vehicleDescription'
 
 const copy = [
   'Nýlegur bíll. Tvö sett af dekkjum.',
@@ -38,5 +38,8 @@ const history = vehicleParagraphs([
   'Búnaður\n• Þjónustubók\nBúnaður er óstaðfestur.',
   'Þjónustubók fylgir þessari útgáfu á sumum mörkuðum.',
 ].join('\n\n'))
-assert.deepEqual(historyBullets(history), ['Fyrst skráður: 13. maí 2025', 'Næsta skoðun 2027', 'Þjónustubók vantar · Reyklaust ökutæki'])
+// Preserve the seller's own copy including all qualifiers in the description.
+assert.equal(history.length, 7)
+assert.equal(history[2].lines[0], '• Þjónustubók vantar · Reyklaust ökutæki')
+assert.equal(history[5].lines.at(-1), 'Búnaður er óstaðfestur.')
 console.log('vehicle description and local topic search passed')

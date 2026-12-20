@@ -17,7 +17,6 @@ function render(values: Partial<Parameters<typeof CarDetail>[0]['car']> = {}, ha
 }
 const local = render({}, true)
 assert.match(local, /Til sölu · Á Íslandi/)
-assert.match(local, /Spyrja um skoðun/)
 assert.match(local, /7\.900\.000 kr\./)
 assert.match(local, /\+ VSK/)
 assert.match(local, /Virðisaukaskattur bætist við/)
@@ -40,8 +39,6 @@ const unknown = render({
   in_transit: false, expected_arrival: 'væntanlegur í janúar', images: [pickup.images[0]],
   seats: 0, towing_kg: null,
 })
-assert.match(unknown, /Spyrja um staðsetningu/)
-assert.match(unknown, /Staðfesta sætafjölda og búnað/)
 assert.doesNotMatch(unknown, /Á Íslandi|væntanlegur í janúar|Allar myndir|>Sæti<|Dráttargeta/)
 assert.doesNotMatch(unknown, /m\/VSK|\+ VSK|Virðisaukaskattur|0 km<|href="#lysing"|href="#fleiri-bilar"/)
 assert.match(render({ location_country: 'US', vat_label: 'm/VSK' }), /Frá Bandaríkjunum/)
@@ -57,8 +54,12 @@ const ev = render({
   description_is: 'Þrjár sætaraðir.\n\nTæknilýsing\n• Fyrst skráður: 4/2025',
 })
 assert.match(ev.split('</dl>')[0], /Rafhlaða.*95 kWh.*Uppgefin drægni.*470 km/)
-assert.match(ev, /Staðfesta sætafjölda/)
 assert.doesNotMatch(ev, />Sæti<.*?>[37]</)
-assert.match(ev, /data-question="Rafhlaða"/)
-assert.match(ev, /Úr lýsingu seljanda.*Fyrst skráður: 4\/2025/)
+assert.match(ev, /Fyrst skráður: 4\/2025/)
+for (const view of [local, unknown, inbound, ev]) {
+  // Vehicle facts and the seller's description stay. Buyers write their own questions.
+  assert.doesNotMatch(view, /astand-heading|Ástand og afhending|data-question=|Veldu spurningu|Spyrja um afhendingu|Spyrja um staðsetningu|Staðfesta sætafjölda/)
+  assert.match(view, /name="message"[^>]*><\/textarea>/)
+  assert.match(view, /href="#fyrirspurn"/)
+}
 console.log('vehicle details, availability, privacy, pricing and inquiry links passed')

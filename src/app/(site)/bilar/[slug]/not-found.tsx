@@ -35,7 +35,7 @@ export default function MissingCar() {
     openInquiryModal({
       source: 'eldri_auglysing',
       message: model
-        ? 'Góðan dag. Ég var að skoða eldri auglýsingu fyrir ' + model + '. Eruð þið með sambærilegan bíl? Hvert er heildarverðið og hvenær væri hægt að fá bílinn afhentan?'
+        ? 'Góðan dag. Ég var að skoða eldri auglýsingu fyrir ' + model + '. Ég hef áhuga á sambærilegum bíl.'
         : 'Góðan dag. Ég fann ekki auglýsinguna sem ég leitaði að. Getið þið hjálpað mér að finna sambærilegan bíl?',
     })
   }

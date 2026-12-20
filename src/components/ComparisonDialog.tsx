@@ -64,7 +64,7 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
   function inquire() {
     const listings = cars.map(car => `${vehicleTitle(car)} (${car.year})\n${window.location.origin}/bilar/${car.slug}`)
     const message = [
-      'Góðan dag. Ég er að bera saman þessa bíla. Getið þið staðfest framboð, lokaverð með VSK og afhendingartíma fyrir hvern þeirra?',
+      'Góðan dag. Ég hef áhuga á þessum bílum.',
       ...listings,
     ].join('\n\n')
     onClose()

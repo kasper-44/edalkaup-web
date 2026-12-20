@@ -154,7 +154,7 @@ identify the brand. Neither route takes payments or places orders.
 
 Vercel events `inquiry_start`, `inquiry_sent` and `inquiry_error` record the
 fixed placement, including the two brand codes. A start is the first edit or
-choice of question per draft. Sent requires an email provider identifier
+submission of a draft. Sent requires an email provider identifier
 and a confirmed API response. Errors are failed attempts, including timeouts.
 The fields, VIN and message are never event properties. Calls and inquiries
 are separate indicators of interest. Neither is proof of a completed sale.
