@@ -1,16 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { quoteBrands, readQuoteDraft, type QuoteBrand } from '@/lib/quoteBrand'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { emptyQuote, updateQuote, quoteBrands, readQuoteDraft, type QuoteBrand } from '@/lib/quoteBrand'
 import ContactForm from './ContactForm'
 
 export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
   const info = quoteBrands[brand]
   const wrapper = useRef<HTMLElement>(null)
   const host = useRef<string | null>(null)
-  const previous = useRef<string | null>(null)
+  const completed = useRef(false)
   const [mode, setMode] = useState<'waiting' | 'embedded' | 'standalone'>('waiting')
-  const [draft, setDraft] = useState('')
+  const [draft, dispatch] = useReducer(updateQuote, emptyQuote)
   const [sent, setSent] = useState(false)
 
   useEffect(() => {
@@ -19,14 +19,11 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
       return
     }
     function review(event: MessageEvent<unknown>) {
-      if (event.source !== window.parent) return
+      if (completed.current || event.source !== window.parent) return
       const message = readQuoteDraft(brand, event.origin, event.data)
       if (!message) return
       host.current = event.origin
-      if (previous.current !== message) {
-        setDraft(message)
-        previous.current = message
-      }
+      dispatch({ type: 'review', value: message })
       setMode('embedded')
     }
     window.addEventListener('message', review)
@@ -48,7 +45,14 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
     return () => resize.disconnect()
   }, [brand, mode])
 
+  function choose(type: 'keep' | 'replace') {
+    dispatch({ type })
+    wrapper.current?.querySelector('textarea')?.focus()
+  }
+
   function confirm() {
+    completed.current = true
+    dispatch({ type: 'clear' })
     setSent(true)
     if (host.current) window.parent.postMessage({ type: 'quote:sent', brand }, host.current)
   }
@@ -61,8 +65,26 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
       ) : (
         <>
           <h1 className="sr-only">{info.name} · Tilboðsbeiðni</h1>
+          {draft.incoming !== null && (
+            <section className="dealer-card mb-3 p-4 text-sm leading-relaxed" aria-labelledby="review-draft">
+              <h2 id="review-draft" className="font-bold">Þú breyttir bæði valinu og skilaboðunum.</h2>
+              <p role="alert" className="mt-1">Veldu hvaða texta þú vilt nota áður en þú sendir. Þú getur breytt honum áfram.</p>
+              <details className="mt-1">
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold underline">Skoða nýja textann</summary>
+                <p className="max-h-52 overflow-y-auto whitespace-pre-wrap break-words" tabIndex={0}>{draft.incoming}</p>
+              </details>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="dealer-button" onClick={() => choose('replace')}>Nota nýja textann</button>
+                <button type="button" className="min-h-11 px-2 font-semibold underline" onClick={() => choose('keep')}>Halda mínum texta</button>
+              </div>
+            </section>
+          )}
           <ContactForm source={brand} heading={info.name + ' · Tilboðsbeiðni'}
-            variant="compact" draft={{ value: draft, change: setDraft }}
+            variant="compact" draft={{
+              value: draft.value,
+              change: value => { if (!completed.current) dispatch({ type: 'edit', value }) },
+              needsReview: draft.incoming !== null,
+            }}
             onAccepted={confirm} />
           {mode === 'standalone' && (
             <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm font-semibold">

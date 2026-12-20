@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { adaptCar } from './adaptPublicCar'
-import { homeLinks, homeCover } from './homeInventory'
+import { homeLinks, homeCover, lowestAdvertised } from './homeInventory'
 import { filterCars, parseInventoryFilters } from './inventory'
 
 const car = adaptCar({ id: '1debae1', make: 'Example', model: 'Test', year: 2025, price_isk: 2700000, images: ['https://example.com/public.jpg'], fuel_type: 'Electric' })
@@ -11,6 +11,12 @@ assert.equal(homeCover([]), null)
 assert.equal(homeCover(unusable), null)
 assert.equal(homeCover([...unusable, family]), family)
 assert.equal(homeCover([car, featured, family]), featured)
+const cheaper = { ...family, price: 590000 }
+const invalid = [{ ...featured, status: 'sold' as const, price: 1 }, { ...car, price: -1 }, { ...car, price: NaN }, { ...car, price: 0 }]
+assert.equal(lowestAdvertised([]), null)
+assert.equal(lowestAdvertised(invalid), null)
+assert.equal(lowestAdvertised([featured, ...invalid, cheaper]), cheaper)
+assert.equal(lowestAdvertised([cheaper, { ...featured, price: cheaper.price }]), cheaper)
 assert.deepEqual(homeLinks([]), [])
 const available = [family, car]
 const links = homeLinks(available)

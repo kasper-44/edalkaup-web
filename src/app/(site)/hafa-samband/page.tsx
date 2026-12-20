@@ -7,7 +7,7 @@ import ArrowIcon from '@/components/ArrowIcon'
 
 export const metadata = pageMetadata(
   'Hafa samband við Eðalkaup',
-  'Hringdu í 699 2011 mánudaga til föstudaga kl. 9–17 eða sendu fyrirspurn. Fáðu staðfest verð, staðsetningu og afhendingu fyrir bílinn sem þú ert að skoða.',
+  'Hringdu í 699 2011 mánudaga til föstudaga kl. 9–17 eða sendu skilaboð til Eðalkaupa í gegnum eyðublaðið hér.',
   '/hafa-samband',
 )
 
@@ -16,11 +16,11 @@ const direct = 'inline-flex min-h-11 items-center gap-2 font-semibold underline 
 export default function HafaSambandPage() {
   return (
     <div className="site-offset dealer-hero">
-      <div className="dealer-container grid gap-6 py-7 sm:py-12 lg:grid-cols-[.95fr_1.05fr] lg:gap-x-16 lg:gap-y-9">
+      <div className="dealer-container grid gap-4 py-5 sm:gap-6 sm:py-12 lg:grid-cols-[.95fr_1.05fr] lg:gap-x-16 lg:gap-y-9">
         <div>
-          <p className="dealer-eyebrow mb-3">Eðalkaup</p>
+          <p className="dealer-eyebrow mb-3 hidden sm:block">Eðalkaup</p>
           <h1 className="text-4xl font-bold tracking-[-.05em] sm:text-5xl">Hafa samband</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5">
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 sm:mt-4">
             <CallLink placement="contact" className="inline-flex min-h-12 items-center text-2xl font-bold tracking-tight underline decoration-accent underline-offset-4">
               <span className="sr-only">Hringja í </span>{DEALER_PHONE_DISPLAY}
             </CallLink>
@@ -31,21 +31,22 @@ export default function HafaSambandPage() {
             <a href={DEALER_SAME_AS[0]} target="_blank" rel="noopener noreferrer" className={direct}>Messenger <ArrowIcon /></a>
           </div>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-base">
-            Viltu skoða bíl? Sendu okkur heiti bílsins eða tengil á auglýsinguna svo við getum staðfest staðsetningu og tíma áður en þú leggur af stað.
+            Skoðun bíla er eftir samkomulagi. Láttu heiti bíls eða tengil á auglýsinguna fylgja ef þú getur.
           </p>
         </div>
         <div id="fyrirspurn" className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <ContactForm source="samband" heading="Sendu fyrirspurn" variant="compact" />
         </div>
         <div className="border-t border-slate-300 pt-5 dark:border-white/15 lg:col-start-1 lg:row-start-2">
-          <h2 className="text-xl font-bold tracking-tight">Heimilisfang</h2>
+          <h2 className="text-xl font-bold tracking-tight">Heimilisfang fyrirtækisins</h2>
           <address className="mt-2 not-italic leading-relaxed">{DEALER_LEGAL_NAME} · Eðalkaup<br />{DEALER_STREET}, {DEALER_POSTAL_CODE} {DEALER_LOCALITY}</address>
+          <p className="mt-3 text-sm leading-relaxed">Staðsetning bíla getur verið önnur. Hafðu samband við Eðalkaup til að ákveða stað og tíma fyrir skoðun.</p>
           <a className={direct + ' mt-1 text-sm'} href="https://www.google.com/maps/search/?api=1&query=Laugavegur%2044%2C%20101%20Reykjav%C3%ADk%2C%20Iceland" target="_blank" rel="noopener noreferrer">
             Opna í Google Maps <ArrowIcon />
           </a>
           <div className="mt-5 flex flex-wrap gap-x-5 border-t border-slate-300 pt-3 text-sm dark:border-white/15">
             <Link className={direct} href="/bilar">Bílar til sölu</Link>
-            <Link className={direct} href="/bilainnflutningur">Innflutningur og afhending</Link>
+            <Link className={direct} href="/bilainnflutningur">Bílainnflutningur</Link>
           </div>
         </div>
       </div>

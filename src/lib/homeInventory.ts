@@ -1,5 +1,5 @@
 import type { Car } from '@/data/cars'
-import { filterCars, parseInventoryFilters, INVENTORY_CATEGORIES } from './inventory'
+import { filterCars, parseInventoryFilters, sortCars, INVENTORY_CATEGORIES } from './inventory'
 
 /**
  * Select real public ads with clear cover photos. Respect the dealer's
@@ -12,6 +12,11 @@ export function homeCover(cars: Car[]): Car | null {
     ?? preferred.map(slug => usable.find(car => car.slug === slug)).find(Boolean)
     ?? usable[0]
     ?? null
+}
+
+/** Use the inventory's own ordering and advertised amount, including its VAT label. */
+export function lowestAdvertised(cars: Car[]): Car | null {
+  return sortCars(cars.filter(car => car.status !== 'sold' && Number.isFinite(car.price) && car.price > 0), 'price-low')[0] ?? null
 }
 
 export function homeLinks(cars: Car[]) {

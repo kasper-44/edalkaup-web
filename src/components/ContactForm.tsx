@@ -17,7 +17,7 @@ interface ContactFormProps {
   heading?: string
   headingId?: string
   reserveCorner?: boolean
-  draft?: { value: string; change: (message: string) => void }
+  draft?: { value: string; change: (message: string) => void; needsReview?: boolean }
   onAccepted?: () => void
 }
 
@@ -71,7 +71,7 @@ export default function ContactForm({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (pending.current) return
+    if (pending.current || draft?.needsReview) return
     const form = e.currentTarget
     for (const input of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
       validate(input)
@@ -152,7 +152,9 @@ export default function ContactForm({
         <h3 id={nameId} className="mb-2 text-xl font-bold">{quote ? 'Tilboðsbeiðnin hefur verið send' : 'Takk fyrir fyrirspurnina!'}</h3>
         {quote && <p className="mb-2 font-semibold">Eðalkaup · {quote.name}</p>}
         {carTitle && <p className="mb-2 font-semibold">{carTitle}</p>}
-        <p className="text-sm text-gray-600 dark:text-slate-300">Við höfum samband á opnunartíma, mánudaga til föstudaga kl. 9–17.</p>
+        <p className="text-sm text-gray-600 dark:text-slate-300">
+          {quote ? 'Við förum yfir beiðnina á opnunartíma og svörum með tölvupósti eða í síma ef þú gafst upp númer.' : 'Við höfum samband á opnunartíma, mánudaga til föstudaga kl. 9–17.'}
+        </p>
         {!quote && <button type="button" onClick={() => setSubmitted(false)} className="mt-4 min-h-11 font-semibold underline underline-offset-4">Senda aðra fyrirspurn</button>}
       </div>
     )
@@ -167,7 +169,7 @@ export default function ContactForm({
         {carTitle && <p className="mt-1.5 text-base font-semibold text-accent-dark dark:text-accent">{carTitle}</p>}
         <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">Við svörum á opnunartíma, mán.–fös. kl. 9–17.</p>
       </div>
-      <div className={quote ? 'grid gap-3 min-[450px]:grid-cols-2' : 'grid gap-3 sm:grid-cols-2'}>
+      <div className={'grid gap-3 ' + (source === 'samband' ? 'min-[375px]:grid-cols-2' : quote ? 'min-[450px]:grid-cols-2' : 'sm:grid-cols-2')}>
         <div>
           <label htmlFor={formId + '-name'} className={labelClass}>Nafn</label>
           <input id={formId + '-name'} name="name" type="text" required autoComplete="name" maxLength={120}
@@ -192,7 +194,7 @@ export default function ContactForm({
           ref={node => { if (node && node.validity.customError) validate(node) }}
           onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)}
           className={inputClass + ' block min-h-20 resize-y'}
-          placeholder={quote ? quote.prompt : carTitle ? 'Skrifaðu skilaboðin þín hér' : 'Hvaða bíl hefurðu áhuga á?'} />
+          placeholder={quote ? quote.prompt : 'Skrifaðu skilaboðin þín hér'} />
       </div>
       <p className="text-xs leading-relaxed text-gray-600 dark:text-slate-300">Við notum upplýsingarnar til að svara fyrirspurninni þinni.</p>
       {error && (
@@ -207,7 +209,10 @@ export default function ContactForm({
       <noscript>
         <p>Virkjaðu JavaScript til að senda eða hringdu í <a href="tel:+3546992011" className="underline">699 2011</a>.</p>
       </noscript>
-      <button type="submit" disabled={sending || !hydrated} className="dealer-button w-full disabled:cursor-wait disabled:opacity-60">
+      {draft?.needsReview && (
+        <a href="#review-draft" className="inline-flex min-h-11 items-center font-semibold underline">Veldu texta efst á eyðublaðinu áður en þú sendir.</a>
+      )}
+      <button type="submit" disabled={sending || !hydrated || draft?.needsReview} className="dealer-button w-full disabled:cursor-wait disabled:opacity-60">
         {sending ? 'Sendi…' : quote ? 'Senda tilboðsbeiðni' : 'Senda fyrirspurn'} <ArrowIcon direction="right" />
       </button>
     </form>

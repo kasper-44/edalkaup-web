@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import CallLink from '@/components/CallLink'
 import { goToInquiry } from '@/lib/goToInquiry'
@@ -8,6 +9,26 @@ const HIDE_CHROME = /^\/volvo-ex60\/(diesel|hofdabilar|edalkaup)$/
 
 export default function StickyCallBar() {
   const pathname = usePathname()
+  const startsWithActions = pathname === '/um-okkur' || pathname === '/bilainnflutningur'
+  const [visibleOn, setVisibleOn] = useState<string | null>(null)
+  const [hiddenOn, setHiddenOn] = useState<string | null>(null)
+  useEffect(() => {
+    if (pathname !== '/' && !startsWithActions) return
+    const targets = document.querySelectorAll('[data-contact-actions], #fyrirspurn')
+    if (!targets.length || !('IntersectionObserver' in window)) return
+    const visible = new Set<Element>()
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) visible.add(target)
+        else visible.delete(target)
+      }
+      setVisibleOn(visible.size ? null : pathname)
+      setHiddenOn(visible.size ? pathname : null)
+    }, { rootMargin: '-64px 0px 0px' })
+    targets.forEach(target => observer.observe(target))
+    return () => observer.disconnect()
+  }, [pathname, startsWithActions])
+  if (pathname === '/hafa-samband' || (startsWithActions ? visibleOn !== pathname : hiddenOn === pathname)) return null
   if (HIDE_CHROME.test(pathname) || pathname.startsWith('/stjorn') || /^\/bilar\/[^/]+$/.test(pathname)) return null
 
   return (

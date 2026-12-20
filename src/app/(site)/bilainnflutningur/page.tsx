@@ -1,31 +1,42 @@
 import Link from 'next/link'
 import ArrowIcon from '@/components/ArrowIcon'
+import CallLink from '@/components/CallLink'
 import ContactForm from '@/components/ContactForm'
 import { jsonLdScript } from '@/lib/listingSeo'
+import { DEALER_PHONE_DISPLAY } from '@/lib/site'
 import { pageMetadata } from '@/lib/pageSeo'
 
 export const metadata = pageMetadata(
-  'Bílainnflutningur og afhending',
-  'Eðalkaup flytur inn bíla til Íslands. Kynntu þér vörugjald af rafbílum, styrk fyrir N2-vörubifreiðar og skráningu frá forskráningu til númera, auk auglýstra bíla og afhendingar.',
+  'Bílainnflutningur til Íslands, gjöld og rafbílastyrkir',
+  'Eðalkaup flytur inn bíla til Íslands. Kynntu þér verð, skráningu, virðisaukaskatt, vörugjald og reglur um rafbílastyrki fyrir innflutta bíla.',
   '/bilainnflutningur',
 )
 
 const steps = [
-  ['Skoðaðu bíla til sölu', 'Kynntu þér myndir, verð og búnað í auglýsingunum. Framboðið breytist eftir því sem bílar bætast við og seljast.'],
-  ['Fáðu nánari upplýsingar', 'Hafðu samband um bílinn sem þú hefur áhuga á. Við förum yfir búnað, ástand, verð og hvort hægt sé að bóka skoðun.'],
-  ['Tilboð og næstu skref', 'Við förum yfir verð, greiðslufyrirkomulag og áætlaðan afhendingartíma áður en gengið er frá kaupum.'],
-  ['Afhending', 'Við staðfestum staðsetningu bílsins og skipuleggjum afhendingu í samráði við þig.'],
+  ['Skoðaðu úrvalið', 'Síaðu eftir verði, árgerð, fjölda sæta eða orkugjafa. Í hverri auglýsingu finnurðu myndir og upplýsingar um bílinn.'],
+  ['Berðu saman bíla', 'Veldu „Bera saman“ við tvo eða þrjá bíla. Þá sérðu verð, akstur og helstu tæknilegar upplýsingar hlið við hlið.'],
+  ['Farðu yfir tilboðið', 'Við förum með þér yfir verð og greiðslufyrirkomulag. Athugaðu hvaða kostnaður við flutning, tryggingar, tollafgreiðslu og skráningu er innifalinn í verðinu. Teldu hvern lið aðeins einu sinni.'],
+  ['Frágangur og afhending', 'Ferlið fer eftir því hvar bíllinn er og hvaða skráningu vantar. Við skipuleggjum afhendingu í samráði við þig.'],
 ]
 
+const topics = [
+  ['#tid-heading', 'Skráning og gjöld'],
+  ['#vorugjald-heading', 'Vörugjald af rafbílum'],
+  ['#n2-heading', 'Rafbílastyrkir'],
+  ['#algengar-spurningar', 'Algengar spurningar'],
+]
+
+const textLink = 'inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-accent underline-offset-4 hover:decoration-current'
+const subheading = 'pt-2 text-xl font-semibold tracking-tight text-slate-900 dark:text-white'
+
 const questions = [
-  ['Hvar sé ég bíla sem eru til sölu?', 'Allar núverandi auglýsingar eru undir „Bílar til sölu“. Þar má skoða myndir og upplýsingar og sía eftir verði, árgerð og öðrum eiginleikum. Hafðu samband til að staðfesta framboð.'],
-  ['Hvernig bóka ég skoðun?', 'Hringdu í 699 2011 eða sendu fyrirspurn úr auglýsingu bílsins. Við staðfestum staðsetningu og finnum tíma til að skoða bílinn.'],
-  ['Eru allir auglýstir bílar á Íslandi?', 'Ekki endilega. Hafðu samband til að staðfesta staðsetningu, framboð og hvenær hægt er að skoða eða fá tiltekinn bíl afhentan.'],
-  ['Hvað þarf að skoða áður en ég kaupi?', 'Farðu yfir búnað, ástand, akstur og viðhaldssögu. Fyrir rafmagnsbíla skiptir einnig máli að skoða rafhlöðu, drægni og hleðslu. Við svörum spurningum um tiltekinn auglýstan bíl.'],
-  ['Er verð með virðisaukaskatti?', 'Athugaðu merkingu við verð hvers bíls. „m/VSK“ merkir að VSK er innifalinn og „+ VSK“ að hann bætist við. Hafðu samband ef þú þarft nánari upplýsingar um verð.'],
-  ['Eru rafbílar undanþegnir vörugjaldi?', 'Skatturinn segir að engin vörugjöld séu á ökutækjum sem ganga eingöngu fyrir rafmagni, metani eða vetni, og tilgreinir vörugjald þeirra 0%. Undanþágan nær ekki yfir virðisaukaskatt eða úrvinnslugjald. Tengiltvinnbílar falla ekki undir setninguna um ökutæki sem ganga eingöngu fyrir rafmagni.'],
-  ['Er styrkur fyrir stóra rafmagnspallbíla?', 'Loftslags- og orkusjóður styrkir litlar vörubifreiðar í flokki N2, ekki venjulega fólksbíla. Stór rafknúinn pallbíll fellur aðeins þar undir ef Samgöngustofa skráir hann í flokki N2. Fyrir umsókn sem er samþykkt 2026 er hámarkið 2.500.000 kr. á bilinu 3,5–7 tonn og 5.000.000 kr. á bilinu 7–12 tonn, og styrkurinn er aðeins fyrir lögaðila eða einstaklinga í virkum atvinnurekstri. Sjá nánar í textanum hér að ofan og á umsóknarsíðu sjóðsins.'],
-  ['Hvað líður frá pöntun þar til bíllinn fær númer?', 'Samgöngustofa og Skatturinn birta ekki hversu langan tíma sjóflutningur tekur. Eftir að farmbréf er til staðar er forskráning með CoC-vottorði yfirleitt afgreidd á 3–4 virkum dögum, aðrar forskráningar taka að lágmarki 10 virka daga, framleiðsla númeraplatna tekur 3 virka daga og tollafgreiðsla tekur almennt 3–5 virka daga. Þetta eru aðskilin skref, ekki ein heildartala.'],
+  ['Hvar sé ég bíla sem eru til sölu?', 'Núverandi auglýsingar eru undir „Bílar til sölu“. Þar er hægt að skoða myndir og upplýsingar og sía eftir verði, árgerð og öðrum eiginleikum.'],
+  ['Hvernig sendi ég fyrirspurn um ákveðinn bíl?', 'Veldu „Senda fyrirspurn“ í auglýsingunni og skrifaðu skilaboðin þín. Bíllinn og tengill á auglýsinguna fylgja sjálfkrafa.'],
+  ['Hvar sé ég rafbíla til sölu?', 'Veldu „Rafbílar“ á forsíðunni til að skoða auglýsta rafbíla. Þar geturðu þrengt leitina eftir verði, framleiðanda eða fjölda sæta.'],
+  ['Er verð með virðisaukaskatti?', 'Athugaðu merkingu við verð hvers bíls. „m/VSK“ merkir að VSK er innifalinn og „+ VSK“ að hann bætist við. Ef merkingu vantar skaltu fá staðfest hvað er innifalið í verðinu.'],
+  ['Hvernig ber ég saman tvo bíla?', 'Veldu „Bera saman“ við hvorn bíl í söluskránni og opnaðu „Samanburður“. Veldu „Spyrja um þessa bíla“ ef þú vilt senda eina fyrirspurn um báða. Tenglar á auglýsingarnar fylgja skilaboðunum.'],
+  ['Eru rafbílar undanþegnir vörugjaldi?', 'Ökutæki sem ganga eingöngu fyrir rafmagni, metani eða vetni eru undanþegin vörugjaldi. Tengiltvinnbílar falla ekki undir undanþáguna vegna rafmagns. Undanþágan nær ekki til virðisaukaskatts eða úrvinnslugjalds. Fáðu heildarverðið staðfest fyrir kaup.'],
+  ['Er styrkur fyrir stóra rafmagnspallbíla?', 'Stærð pallbílsins ein og sér segir ekki til um styrkhæfi. Fáðu staðfest í hvaða flokk Samgöngustofa skráir bílinn. Athugaðu skilyrði fyrir N2 hjá Loftslags- og orkusjóði, meðal annars um atvinnurekstur, notkun, fyrstu skráningu og umsóknarfrest. Fáðu staðfest hvort opið sé fyrir umsóknir og hvaða fjárhæðir gilda áður en þú reiknar með styrk.'],
 ]
 
 const faqLd = {
@@ -40,64 +51,167 @@ const faqLd = {
 
 function SourceLink({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} className="underline underline-offset-4 hover:text-accent" target="_blank" rel="noopener noreferrer">
+    <a href={href} className="font-medium underline decoration-accent underline-offset-4 hover:decoration-current" target="_blank" rel="noopener noreferrer">
       {children}
     </a>
   )
 }
 
 export default function ImportPage() {
-  return <div className="site-offset dealer-import"><section className="dealer-container py-12 sm:py-16">
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }} />
-    <p className="dealer-eyebrow mb-4">Bílainnflutningur hjá Eðalkaup</p>
-    <h1 className="text-4xl sm:text-6xl font-semibold tracking-[-.05em] leading-[1.08] max-w-4xl">Frá fyrsta samtali.<br /><span className="text-accent-dark dark:text-accent">Til afhendingar.</span></h1>
-    <p className="text-lg text-gray-600 dark:text-slate-300 max-w-3xl mt-6 leading-relaxed">Við flytjum inn bíla til Íslands og auglýsum þá bíla sem við bjóðum til sölu. Sumir eru þegar á landinu, aðrir á leiðinni. Kynntu þér framboðið og hafðu samband um verð, búnað og afhendingu.</p>
-    <div className="flex flex-wrap gap-3 mt-7"><Link href="/bilar" className="dealer-button">Skoða bíla til sölu <ArrowIcon /></Link><Link href="#fyrirspurn" className="dealer-button dealer-button-outline">Spyrja um auglýstan bíl</Link></div>
-    <h2 className="dealer-heading mt-16 mb-7">Frá vali bíls til afhendingar</h2>
-    <ol className="grid md:grid-cols-2 gap-5">{steps.map(([title, description], index) => <li key={title} className="p-6 sm:p-8 border border-black/10 dark:border-white/10 rounded-xl bg-white dark:bg-navy-800"><p className="dealer-eyebrow mb-4">0{index + 1}</p><h3 className="font-semibold text-xl mb-3">{title}</h3><p className="text-gray-600 dark:text-slate-300 leading-relaxed">{description}</p></li>)}</ol>
+  return (
+    <div className="site-offset wrap-anywhere">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }} />
+      <div className="dealer-hero">
+        <div className="dealer-container grid items-center gap-7 py-8 sm:py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+          <div>
+            <p className="dealer-eyebrow mb-3">Bílainnflutningur</p>
+            <h1 className="max-w-xl text-balance text-4xl font-semibold leading-[1.08] tracking-[-.05em] sm:text-5xl lg:text-6xl">
+              Bílainnflutningur til Íslands
+            </h1>
+            <p className="mt-4 max-w-xl leading-relaxed text-slate-700 sm:text-lg dark:text-slate-200">
+              Við flytjum inn bíla til Íslands. Hér sérðu hvernig þú getur borið saman verð í auglýsingum og hvaða kostnaður getur fylgt innflutningi og skráningu.
+            </p>
+            <div data-contact-actions className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
+              <a href="#fyrirspurn" className="dealer-button">Spyrja um bíl <ArrowIcon direction="right" /></a>
+              <Link href="/bilar" className={textLink}>Skoða bíla <ArrowIcon direction="right" /></Link>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
+              <CallLink placement="hero" className={textLink}>Hringja í {DEALER_PHONE_DISPLAY}</CallLink>
+              <span className="text-slate-700 dark:text-slate-300">Mán.–fös. kl. 9–17</span>
+            </div>
+          </div>
 
-    <section className="mt-16 max-w-3xl" aria-labelledby="vorugjald-heading">
-      <h2 id="vorugjald-heading" className="dealer-heading mb-4">Vörugjald og rafbílar</h2>
-      <div className="space-y-4 text-gray-600 dark:text-slate-300 leading-relaxed">
-        <p>Vörugjald er lagt á skráningarskyld ökutæki sem eru flutt inn eða framleidd á Íslandi, ný jafnt sem notuð. Skatturinn segir að engin vörugjöld séu á ökutækjum sem ganga eingöngu fyrir rafmagni, metani eða vetni. Í töflu um umhverfisvæn ökutæki er vörugjald ökutækja sem eru eingöngu knúin metani, rafmagni eða vetni 0%.</p>
-        <p>Undanþágan er bundin við ökutæki sem ganga eingöngu fyrir þessum orkugjöfum. Hún fellir ekki niður önnur aðflutningsgjöld. Við innflutning skráningarskylds ökutækis þarf enn að greiða virðisaukaskatt og úrvinnslugjald af rafgeymum og hjólbörðum sem fylgja ökutækinu. Gjöldin reiknast af tollverði, sem er innkaupsverð, flutningsgjald og flutningstrygging.</p>
-        <p>Nánar á síðum Skattsins: <SourceLink href="https://island.is/s/skatturinn/utreikningur-vorugjalds-af-innfluttum-okutaekjum">útreikningur vörugjalds</SourceLink> og <SourceLink href="https://island.is/innflutningur-a-nyju-eda-notudu-okutaeki">innflutningur á nýju eða notuðu ökutæki</SourceLink>.</p>
+          <section aria-labelledby="verd" className="dealer-card p-5 sm:p-7">
+            <h2 id="verd" className="text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">Verð og virðisaukaskattur</h2>
+            <dl className="my-4 divide-y divide-black/10 border-y border-black/10 text-sm sm:text-base dark:divide-white/15 dark:border-white/15">
+              <div className="grid grid-cols-[4.25rem_1fr] gap-2 py-3">
+                <dt className="font-bold">m/VSK</dt>
+                <dd>Virðisaukaskattur er innifalinn.</dd>
+              </div>
+              <div className="grid grid-cols-[4.25rem_1fr] gap-2 py-3">
+                <dt className="font-bold">+ VSK</dt>
+                <dd>Virðisaukaskattur bætist við verðið.</dd>
+              </div>
+              <div className="grid grid-cols-[4.25rem_1fr] gap-2 py-3">
+                <dt className="font-bold">Án merkis</dt>
+                <dd>VSK er ekki tilgreindur sérstaklega.</dd>
+              </div>
+            </dl>
+            <p className="leading-relaxed text-slate-700 dark:text-slate-300">
+              Berðu saman heildarverð í krónum með VSK og öllum gjöldum sem þú þarft að greiða.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+              Í söluskránni geturðu valið að áætla verð með 24% VSK fyrir suma bíla merkta „+ VSK“. Þar sem áætlun vantar miðast verðsíur og röðun áfram við auglýst verð.
+            </p>
+            <Link href="/bilar?includeVat=1" prefetch={false} className={textLink + ' mt-2 mr-5 text-sm'}>Opna söluskrá með VSK-áætlun <ArrowIcon direction="right" /></Link>
+            <a href="#innflutningur" className={textLink + ' mt-1 text-sm'}>Skráning, gjöld og styrkir <ArrowIcon direction="right" /></a>
+          </section>
+        </div>
       </div>
-    </section>
 
-    <section className="mt-16 max-w-3xl" aria-labelledby="n2-heading">
-      <h2 id="n2-heading" className="dealer-heading mb-4">Styrkur fyrir stórar rafknúnar vörubifreiðar</h2>
-      <div className="space-y-4 text-gray-600 dark:text-slate-300 leading-relaxed">
-        <p>Loftslags- og orkusjóður veitir styrki vegna kaupa á ökutækjum sem hafa engan útblástur, eru hreinorkutæki eða losunarfrí. Reglugerð nr. 1090/2026 um sjóðinn tók gildi 1. nóvember 2026. Hún tilgreinir litlar vörubifreiðar í flokki N2 á tveimur þyngdarbilum. Stór rafknúinn pallbíll fellur aðeins hér undir ef Samgöngustofa skráir hann í flokki N2. Fólksbílar og minni sendibílar eru í öðru umsóknarferli.</p>
-        <p>Styrkir til þessara vörubifreiða eru aðeins fyrir lögaðila eða einstaklinga í virkum atvinnurekstri, og ökutækin þurfa að vera notuð í atvinnuskyni. Þegar umsókn er samþykkt 2026 er hámarkið:</p>
-        <ul className="list-disc pl-5 space-y-2">
-          <li>Lítil vörubifreið (N2), 3,5–7 tonn: 2.500.000 kr.</li>
-          <li>Lítil vörubifreið (N2), 7–12 tonn: 5.000.000 kr.</li>
-        </ul>
-        <p>Á umsóknarsíðu sjóðsins er styrkur til nýs ökutækis, með fyrstu skráningu á Íslandi, að hámarki 33% af kaupverði án virðisaukaskatts. Ökutæki sem var fyrst skráð erlendis en er nýskráð á Íslandi innan 12 mánaða frá þeirri skráningu getur fengið að hámarki 80% af styrkupphæð og styrkhlutfalli. Sama síða tilgreinir það hlutfall sem 26,4%. Ökutæki sem er nýskráð hér meira en 12 mánuðum eftir fyrstu skráningu erlendis er ekki styrkhæft.</p>
-        <p>Umsókn þarf að berast innan 12 mánaða frá nýskráningu á Íslandi og ökutækið þarf að vera nýskráð hjá Samgöngustofu. Styrkir miðast við ökutæki sem eru nýskráð eftir 1. janúar 2025. Hvert ökutæki er aðeins styrkt einu sinni. Fyrir N2 miðast árið í töflunni við það hvenær umsóknin er samþykkt að lokinni nýskráningu. Umsóknir fyrir N2 fara í gegnum umsóknarferli Loftslags- og orkusjóðs. Frá 1. janúar 2027 fara umsóknir fyrir N2 undir 7 tonn einnig fram á Ísland.is.</p>
-        <p>Óheimilt er að selja styrkt ökutæki úr landi innan þriggja ára frá veittum styrk. Sjóðurinn getur þá krafist endurgreiðslu. Hann getur einnig lokað fyrir umsóknir ef fjárheimild ársins dugar ekki, svo styrkur er háður því að úthlutun sé opin.</p>
-        <p>Heimildir: <SourceLink href="https://island.is/reglugerdir/nr/1090-2026">reglugerð nr. 1090/2026</SourceLink> og <SourceLink href="https://island.is/styrkir-til-kaupa-a-hreinorku-eda-losunarfrium-voeru-og-hopferdaoekutaekjum">umsókn um styrk fyrir N2- og M2-ökutæki</SourceLink>.</p>
+      <div className="dealer-container grid items-start gap-8 py-9 sm:py-14 lg:grid-cols-2 lg:gap-14">
+        <section aria-labelledby="kaup">
+          <h2 id="kaup" className="dealer-heading text-balance">Frá vali bíls til afhendingar</h2>
+          <ol className="mt-6 space-y-5">
+            {steps.map(([title, description], index) => (
+              <li key={title} className="flex gap-4">
+                <span aria-hidden="true" className="pt-1 text-sm font-semibold tabular-nums text-accent-dark dark:text-accent">0{index + 1}</span>
+                <div>
+                  <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                  <p className="mt-1.5 leading-relaxed text-slate-700 dark:text-slate-300">{description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Link href="/bilar" className={textLink + ' mt-4'}>Skoða bíla til sölu <ArrowIcon direction="right" /></Link>
+        </section>
+        <section id="fyrirspurn" aria-labelledby="spyrja" className="min-w-0">
+          <h2 id="spyrja" className="text-2xl font-semibold tracking-tight">Hafðu samband</h2>
+          <p className="mb-4 mt-2 leading-relaxed text-slate-700 dark:text-slate-300">
+            Láttu heiti bílsins eða tengil á auglýsinguna fylgja. Ef þú sendir fyrirspurn beint úr auglýsingu fylgir tengillinn sjálfkrafa.
+          </p>
+          <ContactForm variant="compact" source="innflutningur" heading="Fyrirspurn um auglýstan bíl" />
+        </section>
       </div>
-    </section>
 
-    <section className="mt-16 max-w-3xl" aria-labelledby="tid-heading">
-      <h2 id="tid-heading" className="dealer-heading mb-4">Frá pöntun að númeraplötum</h2>
-      <div className="space-y-4 text-gray-600 dark:text-slate-300 leading-relaxed">
-        <p>Samgöngustofa og Skatturinn birta ekki hversu langan tíma sjóflutningur tekur frá pöntun þar til ökutæki kemur í höfn. Tímarnir hér að neðan eru því aðeins þeir sem þessar stofnanir tilgreina fyrir forskráningu, númeraplötur og tollafgreiðslu. Þeir leggjast ekki sjálfkrafa saman í eina heildartölu, því næsta skref hefst ekki fyrr en það á undan er búið.</p>
-        <ol className="list-decimal pl-5 space-y-3">
-          <li>Áður en ökutækið er flutt inn þarf að athuga hvort það megi skrá á Íslandi. Ökutæki sem eru leyfileg í EES-ríkjum eru almennt leyfileg hér. Frá landi utan EES þarf að sýna fram á að það uppfylli EES-kröfur. Sækja má um forskráningu áður en ökutækið er flutt, sérstaklega ef vafi leikur á skráningarhæfi. Almenna reglan er að umsókn sé skilað eftir að farmbréf hefur verið gefið út.</li>
-          <li>Öll ökutæki sem flutt eru til landsins, ný og notuð, þarf að forskrá hjá Samgöngustofu. Umsókn með CoC-vottorði er yfirleitt afgreidd á 3–4 virkum dögum, en biðin getur verið lengri á álagstímum. Afgreiðsla annarra umsókna tekur að lágmarki 10 virka daga. Að forskráningu lokinni fær ökutækið fastanúmer.</li>
-          <li>Samgöngustofa pantar númeraplötur og sendir þær á skoðunarstöð. Framleiðslutími platna er 3 virkir dagar.</li>
-          <li>Tollskýrsla er unnin með tollmiðlara. Tollafgreiðsla tekur almennt 3–5 virka daga. Afhendingarheimild fæst þegar ökutækið hefur verið tollafgreitt og aðflutningsgjöldin greidd.</li>
-          <li>Tryggja þarf ökutækið til að fá skammtímamerki og færa það á þá skoðunarstöð sem númeraplöturnar voru sendar á. Skoðunarstöðin nýskráir ökutækið.</li>
-        </ol>
-        <p>Samgöngustofa birtir þessi gjöld með forskráningu: 5.043 krónur fyrir flestar fólksbifreiðar frá Evrópu og 14.422 krónur fyrir ökutæki sem koma annars staðar frá, vörubifreiðar, hópbifreiðar og fleiri. Ein númeraplata kostar 6.736 krónur. Skammtímamerki fyrir einn dag kostar 1.193 krónur hjá Samgöngustofu. Nýskráning og skráningarskoðun fer eftir gjaldskrá þeirrar skoðunarstöðvar sem valin er.</p>
-        <p>Heimildir: <SourceLink href="https://island.is/forskra-okutaeki-i-umferd">forskráning ökutækis</SourceLink> hjá Samgöngustofu og <SourceLink href="https://island.is/innflutningur-a-nyju-eda-notudu-okutaeki">innflutningur ökutækis</SourceLink> hjá Skattinum.</p>
+      <div className="dealer-stock">
+        <div className="dealer-container grid items-start gap-7 py-9 sm:py-14 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,3fr)] lg:gap-14">
+          <nav id="innflutningur" aria-label="Kaflar um innflutning" className="lg:sticky lg:top-[calc(var(--site-header-offset)+1.5rem)]">
+            <p className="dealer-eyebrow mb-2">Innflutningur til Íslands</p>
+            <div className="grid grid-cols-2 gap-x-4 text-sm sm:text-base lg:grid-cols-1">
+              {topics.map(([href, label]) => <a key={href} href={href} className={textLink}>{label}</a>)}
+            </div>
+            <div className="mt-5 hidden lg:block">
+              <a href="#fyrirspurn" className="dealer-button">Spyrja um bíl <ArrowIcon direction="right" /></a>
+            </div>
+          </nav>
+          <div className="max-w-3xl space-y-12">
+            <section aria-labelledby="tid-heading">
+              <h2 id="tid-heading" className="dealer-heading mb-4 text-balance">Frá pöntun að númeraplötum</h2>
+              <div className="space-y-4 text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p>Sé bíllinn þegar skráður á Íslandi geta þessi skref verið að baki. Fyrir bíl sem á að nýskrá hér skiptir máli hvaðan hann kemur og hvaða gögn fylgja.</p>
+                <ol className="list-decimal pl-5 space-y-3">
+                  <li><strong className="block text-slate-900 dark:text-white">Skráningarhæfi og forskráning</strong>Fyrst þarf að kanna hvort skrá megi ökutækið á Íslandi. Við forskráningu hjá Samgöngustofu fær ökutækið fastanúmer. Gögnin sem þarf geta verið ólík eftir uppruna bílsins.</li>
+                  <li><strong className="block text-slate-900 dark:text-white">Flutningur og tollafgreiðsla</strong>Flutningsgjöld og flutningstrygging geta haft áhrif á tollverð. Hægt er að fá tollmiðlara til að útbúa tollskýrslu. Aðflutningsgjöld eru greidd við tollafgreiðslu.</li>
+                  <li><strong className="block text-slate-900 dark:text-white">Skoðun, skráning og númeraplötur</strong>Ganga þarf frá tryggingu, færa bílinn til skráningarskoðunar og ljúka nýskráningu. Númeraplöturnar fara á skoðunarstöðina sem var valin.</li>
+                </ol>
+                <p>Gjöld fyrir forskráningu, númeraplötur og skammtímamerki fara eftir gildandi gjaldskrá. Kostnaður við skráningarskoðun og nýskráningu fer eftir skoðunarstöð. Teldu þessi gjöld aðeins með ef þau eru ekki þegar innifalin í tilboðinu.</p>
+                <p>Sjá <SourceLink href="https://island.is/forskra-okutaeki-i-umferd">forskráningu ökutækis</SourceLink> hjá Samgöngustofu og <SourceLink href="https://island.is/innflutningur-a-nyju-eda-notudu-okutaeki">innflutning ökutækis</SourceLink> hjá Skattinum.</p>
+              </div>
+            </section>
+
+            <section aria-labelledby="vorugjald-heading">
+              <h2 id="vorugjald-heading" className="dealer-heading mb-4 text-balance">Vörugjald og rafbílar</h2>
+              <div className="space-y-4 text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p>Vörugjald leggst almennt á skráningarskyld ökutæki sem eru flutt inn eða framleidd á Íslandi, ný jafnt sem notuð. Ökutæki sem ganga eingöngu fyrir rafmagni, metani eða vetni eru <SourceLink href="https://www.althingi.is/lagas/nuna/1993029.html#G4">undanþegin vörugjaldi</SourceLink> (0%). Tengiltvinnbílar falla ekki undir undanþáguna fyrir bíla sem ganga eingöngu fyrir rafmagni.</p>
+                <p>Undanþágan nær ekki til virðisaukaskatts eða úrvinnslugjalds. Við ákvörðun <SourceLink href="https://www.althingi.is/lagas/nuna/2005088.html#G14">tollverðs</SourceLink> er meðal annars tekið mið af kaupverði, flutningskostnaði og flutningstryggingu. <SourceLink href="https://www.althingi.is/lagas/nuna/1988050.html#G34">Virðisaukaskattur við innflutning</SourceLink> miðast almennt við tollverð að viðbættum tolli og öðrum gjöldum sem lögð eru á við tollafgreiðslu.</p>
+                <p>Athugaðu hvaða <SourceLink href="https://www.althingi.is/lagas/nuna/2002162.html#G8">úrvinnslugjöld</SourceLink> eiga við, meðal annars vegna rafgeyma og hjólbarða. Taktu tillit til gjalda sem eru þegar innifalin í verði.</p>
+                <p>Skatturinn fjallar nánar um <SourceLink href="https://island.is/s/skatturinn/utreikningur-vorugjalds-af-innfluttum-okutaekjum">útreikning vörugjalds</SourceLink> og <SourceLink href="https://island.is/innflutningur-a-nyju-eda-notudu-okutaeki">innflutning á nýju eða notuðu ökutæki</SourceLink>.</p>
+              </div>
+            </section>
+
+            <section aria-labelledby="n2-heading">
+              <h2 id="n2-heading" className="dealer-heading mb-4 text-balance">Rafbílastyrkir og innfluttir bílar</h2>
+              <div className="space-y-4 text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p className="border-l-2 border-accent pl-4"><strong className="block text-slate-900 dark:text-white">Berðu saman verð án styrks</strong> Ekki draga óstaðfestan styrk frá verði bíls. Skráningarflokkur, kaupverð og dagsetning fyrstu skráningar skipta máli.</p>
+                <h3 className={subheading}>Fólksbílar (M1) og sendibílar (N1)</h3>
+                <p>Í <SourceLink href="https://uos.is/orka/orkuskipti/loftslags-og-orkusjodur/rafbilastyrkir">leiðbeiningum Loftslags- og orkusjóðs</SourceLink> frá 2026 er verðþak fyrir fólksbíla 8 milljónir króna frá 1. nóvember. Miðað er við gildandi reglur þegar umsókn er samþykkt. Fyrir bíl sem var fyrst skráður erlendis miðast kaupverð við heildarverð með öllum aukahlutum.</p>
+                <dl className="divide-y divide-black/15 border-y border-black/15 text-sm sm:text-base dark:divide-white/20 dark:border-white/20">
+                  <div className="py-4">
+                    <dt className="font-semibold text-slate-900 dark:text-white">Fyrsta skráning á Íslandi</dt>
+                    <dd className="mt-1">Hámarksstyrkur fyrir fólksbíl var 400.000 kr. samkvæmt reglum frá 1. nóvember 2026.</dd>
+                  </div>
+                  <div className="py-4">
+                    <dt className="font-semibold text-slate-900 dark:text-white">Fyrsta skráning erlendis</dt>
+                    <dd className="mt-1">Hámarksstyrkur fyrir fólksbíl var 320.000 kr. ef bíllinn var nýskráður á Íslandi innan 12 mánaða frá fyrstu skráningu erlendis. Lengra bil útilokaði styrk samkvæmt sömu reglum.</dd>
+                  </div>
+                </dl>
+                <p>Skráður eigandi sækir um á Ísland.is innan 12 mánaða frá nýskráningu á Íslandi. Þetta er annar frestur en sá sem gildir frá fyrstu skráningu erlendis. Staðfestu gildandi skilyrði og fjárhæðir hjá sjóðnum fyrir kaup.</p>
+                <h3 className={subheading}>Rafknúnar vörubifreiðar (N2)</h3>
+                <p>Stór pallbíll fellur aðeins hér undir ef hann er skráður í flokki N2. Aðrar reglur gilda um þennan flokk. Skoðaðu skilyrði um þyngd, atvinnunotkun, fyrstu skráningu og umsóknarfrest í <SourceLink href="https://island.is/styrkir-til-kaupa-a-hreinorku-eda-losunarfrium-voeru-og-hopferdaoekutaekjum">leiðbeiningum um styrki fyrir N2 og M2</SourceLink>.</p>
+                <p>Sjá <SourceLink href="https://island.is/reglugerdir/nr/1090-2026">reglugerð nr. 1090/2026</SourceLink> og <SourceLink href="https://uos.is/orka/orkuskipti/loftslags-og-orkusjodur">umsóknarleiðir Loftslags- og orkusjóðs</SourceLink>. Styrkur er háður skilyrðum sjóðsins og fjárheimildum.</p>
+                <Link href="/bilar/flokkur/rafmagnsbilar" prefetch={false} className={textLink}>Skoða rafbíla til sölu <ArrowIcon direction="right" /></Link>
+              </div>
+            </section>
+
+            <section aria-labelledby="algengar-spurningar">
+              <h2 id="algengar-spurningar" className="dealer-heading mb-5">Algengar spurningar</h2>
+              {questions.map(([question, answer]) => (
+                <details key={question} className="border-b border-black/15 dark:border-white/20">
+                  <summary className="cursor-pointer py-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark dark:focus-visible:outline-accent">
+                    {question}
+                  </summary>
+                  <p className="pb-5 leading-relaxed text-slate-700 dark:text-slate-300">{answer}</p>
+                </details>
+              ))}
+              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+                <a href="#fyrirspurn" className="dealer-button">Spyrja um bíl <ArrowIcon direction="right" /></a>
+                <Link href="/um-okkur" className={textLink}>Um Eðalkaup <ArrowIcon direction="right" /></Link>
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
-    </section>
-
-    <section className="mt-16 max-w-3xl"><h2 className="dealer-heading mb-6">Algengar spurningar</h2>{questions.map(([question, answer]) => <details key={question} className="border-b border-black/10 dark:border-white/10 py-5"><summary className="font-semibold cursor-pointer">{question}</summary><p className="mt-4 text-gray-600 dark:text-slate-300 leading-relaxed">{answer}</p></details>)}</section>
-    <div id="fyrirspurn" className="scroll-mt-[calc(var(--site-header-offset)+0.5rem)] mt-16 grid lg:grid-cols-2 gap-10 items-start"><div><h2 className="dealer-heading mb-4">Spurning um bíl?</h2><p className="text-gray-600 dark:text-slate-300 leading-relaxed">Láttu fylgja heiti bílsins eða hlekk á auglýsinguna. Við svörum spurningum um búnað, verð og framboð.</p><p className="mt-5"><a href="tel:+3546992011" className="font-semibold underline underline-offset-4">Hringdu í 699 2011</a></p></div><ContactForm variant="compact" source="innflutningur" heading="Fyrirspurn um auglýstan bíl" /></div>
-  </section></div>
+    </div>
+  )
 }
