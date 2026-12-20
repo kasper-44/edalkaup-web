@@ -12,6 +12,8 @@ import {
 } from './adminOnlyFields'
 import { preparePublicRows } from './publicRows'
 import { adaptCar } from './adaptPublicCar'
+import { catalogCard } from './catalogCard'
+import { readCatalogFacts } from './catalogFacts'
 import { breadcrumbJsonLd, carJsonLd, jsonLdScript, listingDocumentTitle, listingMetaDescription } from './listingSeo'
 import { draftFromCar, listingChanges, type Car } from './adminListingDraft'
 
@@ -101,6 +103,7 @@ const rawRow = {
   images: ['https://fakjyfokweehxsonfbez.supabase.co/storage/v1/object/public/car-images/x/1.jpg'],
   created_at: '2026-12-01T10:00:00Z',
   last_seen_at: '2026-12-01T10:00:00Z',
+  range_km: 450,
   source_url: SECRET_URL,
   internal_note: SECRET_NOTE,
 }
@@ -115,6 +118,8 @@ assert.ok(publicRow, 'row with an image stays public')
 const outputs = [
   publicRow,
   adaptCar(publicRow),
+  catalogCard(adaptCar(publicRow)),
+  readCatalogFacts(rawRow),
   carJsonLd(publicRow, 'cadillac-lyriq-luxury-4d21f9'),
   breadcrumbJsonLd(publicRow, 'cadillac-lyriq-luxury-4d21f9'),
   jsonLdScript(carJsonLd(publicRow, 'cadillac-lyriq-luxury-4d21f9')),

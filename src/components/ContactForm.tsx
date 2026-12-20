@@ -118,28 +118,36 @@ export default function ContactForm({
         trackInquiry('inquiry_error', source)
         return
       }
-      attempt.current = null
-      setSubmitted(true)
-      onAccepted?.()
-      setMessage('')
-      started.current = false
-      trackInquiry('inquiry_sent', source)
-      try {
-        const w = window as MarketingWindow
-        const item = inquiryCar || 'Almenn fyrirspurn'
-        if (quote) return
-        w.fbq?.('track', 'Lead', { content_name: item })
-        w.gtag?.('event', 'generate_lead', { item_name: item })
-      } catch {
-        // Existing optional advertising integrations run only after server confirmation.
-      }
     } catch {
       setError(fallbackError)
       trackInquiry('inquiry_error', source)
+      return
     } finally {
       window.clearTimeout(timer)
       pending.current = false
       setSending(false)
+    }
+
+    // The provider already accepted this request. A failed frame notification
+    // must not make a successful send look like an error or prompt a retry.
+    attempt.current = null
+    setSubmitted(true)
+    started.current = false
+    trackInquiry('inquiry_sent', source)
+    try {
+      onAccepted?.()
+    } catch {
+      // The form's own confirmation remains visible if the parent is gone.
+    }
+    setMessage('')
+    if (quote) return
+    try {
+      const w = window as MarketingWindow
+      const item = inquiryCar || 'Almenn fyrirspurn'
+      w.fbq?.('track', 'Lead', { content_name: item })
+      w.gtag?.('event', 'generate_lead', { item_name: item })
+    } catch {
+      // Existing optional advertising integrations run only after server confirmation.
     }
   }
 
@@ -172,23 +180,23 @@ export default function ContactForm({
       <div className={'grid gap-3 ' + (source === 'samband' ? 'min-[375px]:grid-cols-2' : quote ? 'min-[450px]:grid-cols-2' : 'sm:grid-cols-2')}>
         <div>
           <label htmlFor={formId + '-name'} className={labelClass}>Nafn</label>
-          <input id={formId + '-name'} name="name" type="text" required autoComplete="name" maxLength={120}
+          <input id={formId + '-name'} name="name" readOnly={sending} type="text" required autoComplete="name" maxLength={120}
             className={inputClass} placeholder="Fullt nafn" onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)} />
         </div>
         <div>
           <label htmlFor={formId + '-phone'} className={labelClass}>Sími <span className="font-normal text-gray-600 dark:text-slate-300">(valfrjálst)</span></label>
-          <input id={formId + '-phone'} name="phone" type="tel" autoComplete="tel" maxLength={40} className={inputClass} placeholder="000 0000" />
+          <input id={formId + '-phone'} name="phone" readOnly={sending} type="tel" autoComplete="tel" maxLength={40} className={inputClass} placeholder="000 0000" />
         </div>
       </div>
       <div>
         <label htmlFor={formId + '-email'} className={labelClass}>Netfang</label>
-        <input id={formId + '-email'} name="email" type="email" required autoComplete="email" inputMode="email"
+        <input id={formId + '-email'} name="email" readOnly={sending} type="email" required autoComplete="email" inputMode="email"
           autoCapitalize="none" spellCheck={false} maxLength={200} pattern="[^\s@]+@[^\s@]+\.[^\s@]+" className={inputClass}
           placeholder="nafn@example.com" onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)} />
       </div>
       <div>
         <label htmlFor={formId + '-message'} className={labelClass}>Skilaboð</label>
-        <textarea id={formId + '-message'} name="message" maxLength={maxMessageLength} rows={quote || source === 'samanburdur' ? 7 : compact ? 3 : 4} required
+        <textarea id={formId + '-message'} name="message" readOnly={sending} maxLength={maxMessageLength} rows={quote || source === 'samanburdur' ? 7 : compact ? 3 : 4} required
           value={message}
           onChange={e => setMessage(e.currentTarget.value)}
           ref={node => { if (node && node.validity.customError) validate(node) }}
@@ -201,7 +209,7 @@ export default function ContactForm({
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200">
           <p>{error}</p>
           <p className="mt-2 flex flex-wrap gap-x-4">
-            <CallLink placement={carTitle ? 'car_detail' : 'contact'} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Hringja í 699 2011</CallLink>
+            <CallLink placement={isQuoteBrand(source) ? source : carTitle ? 'car_detail' : 'contact'} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Hringja í 699 2011</CallLink>
             <a href={'mailto:' + DEALER_EMAIL} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Senda tölvupóst</a>
           </p>
         </div>

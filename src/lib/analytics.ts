@@ -1,6 +1,7 @@
 import { track } from '@vercel/analytics'
+import { isQuoteBrand, type QuoteBrand } from './quoteBrand'
 
-export type CallPlacement = 'header' | 'sticky_bar' | 'hero' | 'home_cta' | 'footer' | 'car_detail' | 'contact' | 'about'
+export type CallPlacement = QuoteBrand | 'header' | 'sticky_bar' | 'hero' | 'home_cta' | 'footer' | 'car_detail' | 'contact' | 'about'
 
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[]
@@ -19,7 +20,8 @@ export function trackClickToCall(placement: CallPlacement) {
     // `track` throws in non-browser dev/test. Clicks only happen in the browser.
   }
 
-  if (typeof window === 'undefined') return
+  // Quote forms use Vercel only, including their fallback phone links.
+  if (typeof window === 'undefined' || isQuoteBrand(placement)) return
 
   const w = window as AnalyticsWindow
   w.dataLayer = w.dataLayer || []

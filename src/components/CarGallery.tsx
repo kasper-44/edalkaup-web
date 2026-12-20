@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import InventoryIcon from '@/components/InventoryIcon'
 
 const mainSizes = '(min-width: 1280px) 720px, (min-width: 1024px) 57vw, 100vw'
@@ -37,8 +37,8 @@ type PhotoProps = {
   alt: string
   label: string
   sizes: string
-  onClick: () => void
-  onReady?: () => void
+  onClick: React.MouseEventHandler<HTMLButtonElement>
+  onReady: (image: HTMLImageElement) => void
   initial?: boolean
   zoomed?: boolean
 }
@@ -62,10 +62,10 @@ function Photo({ src, alt, label, sizes, onClick, onReady, initial, zoomed }: Ph
           key={attempt} src={src} alt={alt} fill sizes={sizes}
           preload={initial} loading="eager"
           className="object-contain"
-          onLoad={() => {
+          onLoad={event => {
             if (retry.current && document.activeElement === retry.current) photoButton.current?.focus({ preventScroll: true })
             setState('ready')
-            onReady?.()
+            onReady(event.currentTarget)
           }}
           onError={() => setState('failed')}
         />
@@ -97,7 +97,12 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
   const [loaded, setLoaded] = useState<number | null>(null)
   const [viewer, setViewer] = useState<number | null>(null)
   const [overview, setOverview] = useState(false)
-  const [zoomed, setZoomed] = useState(false)
+  const [zoom, setZoom] = useState(1)
+  const [aspect, setAspect] = useState(0)
+  const zoomed = zoom > 1
+  const origin = useRef({ x: 0, y: 0, dx: 0, dy: 0 })
+  const pinch = useRef<{ distance: number; scale: number } | null>(null)
+  const currentTile = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -123,17 +128,21 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
 
   useEffect(() => {
     if (!open) return
-    // Changing from the overview removes the focused thumbnail. Return
-    // keyboard focus to the always available close button.
-    closeButton.current?.focus({ preventScroll: true })
+    // Reopen the grid at the current photo. Scroll only the grid itself.
+    const tile = currentTile.current
+    const grid = tile?.offsetParent
+    if (tile && grid) grid.scrollTop = tile.offsetTop - (grid.clientHeight - tile.offsetHeight) / 2
+    const target = tile ?? closeButton.current
+    target?.focus({ preventScroll: true })
   }, [open, overview])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const viewport = stage.current
-    if (!zoomed || !viewport) return
-    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2
-    viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2
-  }, [zoomed])
+    if (!viewport || zoom === 1) return
+    const { x, y, dx, dy } = origin.current
+    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2 + x * zoom - dx
+    viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2 + y * zoom - dy
+  }, [zoom, aspect])
 
   useEffect(() => {
     // Each image owns its loading state. Preserve focus when a keyboard
@@ -155,12 +164,12 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
 
   function showGrid(grid: boolean) {
     setOverview(grid)
-    setZoomed(false)
+    setZoom(1)
     setViewer(current)
   }
 
   function choose(index: number) {
-    setZoomed(false)
+    setZoom(1)
     setOverview(false)
     if (open) setViewer(index)
     else setSelected(index)
@@ -176,13 +185,54 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
     }
   }
 
-  function startSwipe(event: React.TouchEvent) {
+  function ready(index: number) {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    setLoaded(connection?.saveData || connection?.effectiveType?.includes('2g') ? null : index)
+  }
+
+  // Keep the tapped detail (or the midpoint of a pinch) beneath the fingers.
+  function focusPoint(x: number, y: number) {
+    const viewport = stage.current
+    if (!viewport) return
+    const rect = viewport.getBoundingClientRect()
+    const dx = x - rect.left - rect.width / 2
+    const dy = y - rect.top - rect.height / 2
+    origin.current = {
+      x: (dx + viewport.scrollLeft - (viewport.scrollWidth - viewport.clientWidth) / 2) / zoom,
+      y: (dy + viewport.scrollTop - (viewport.scrollHeight - viewport.clientHeight) / 2) / zoom,
+      dx, dy,
+    }
+  }
+
+  function toggleZoom(event?: React.MouseEvent) {
+    if (event?.detail) focusPoint(event.clientX, event.clientY)
+    else origin.current = { x: 0, y: 0, dx: 0, dy: 0 }
+    setZoom(zoomed ? 1 : 2)
+  }
+
+  function startGesture(event: React.TouchEvent) {
     const touch = event.touches[0]
+    pinch.current = null
+    if (event.currentTarget === stage.current && event.touches.length === 2) {
+      const second = event.touches[1]
+      focusPoint((touch.clientX + second.clientX) / 2, (touch.clientY + second.clientY) / 2)
+      pinch.current = { distance: Math.hypot(touch.clientX - second.clientX, touch.clientY - second.clientY), scale: zoom }
+    }
     swipe.current = !zoomed && event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1
       ? { x: touch.clientX, y: touch.clientY } : null
   }
 
+  function pinchZoom(event: React.TouchEvent) {
+    const start = pinch.current
+    if (!start?.distance || event.touches.length !== 2) return
+    const first = event.touches[0]
+    const second = event.touches[1]
+    const distance = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY)
+    setZoom(Math.max(1, Math.min(2, start.scale * distance / start.distance)))
+  }
+
   function endSwipe(event: React.TouchEvent) {
+    pinch.current = null
     const start = swipe.current
     swipe.current = null
     if (!start || !many || event.touches.length || !event.changedTouches.length) return
@@ -194,12 +244,12 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
     }
   }
 
-  const touch = { onTouchStart: startSwipe, onTouchEnd: endSwipe, onTouchCancel: () => { swipe.current = null } }
-  const adjacent = many && !open && loaded === selected ? [...new Set([next, previous])] : []
+  const touch = { onTouchStart: startGesture, onTouchEnd: endSwipe, onTouchCancel: () => { swipe.current = null; pinch.current = null } }
+  const adjacent = many && !overview && loaded === current ? [...new Set([next, previous])] : []
   return (
     <div role="region" aria-label={`Myndasafn, ${alt}`} onKeyDown={keys}>
       {adjacent.map(index => (
-        <Image key={index} src={images[index]} alt="" width={1} height={1} sizes={mainSizes} loading="eager" fetchPriority="low" aria-hidden="true" className="pointer-events-none absolute size-px opacity-0" />
+        <Image key={index} src={images[index]} alt="" width={1} height={1} sizes={open ? '100vw' : mainSizes} loading="eager" fetchPriority="low" aria-hidden="true" className="pointer-events-none absolute size-px opacity-0" />
       ))}
       <div ref={frame} {...touch} className="relative aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
         {overlay}
@@ -207,10 +257,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
           key={selected} src={images[selected]} alt={`${alt} — mynd ${selected + 1}`} sizes={mainSizes}
           label={`Stækka mynd ${selected + 1} af ${count}: ${alt}`}
           initial={selected === 0} onClick={() => showGrid(false)}
-          onReady={() => {
-            const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-            if (!connection?.saveData && !connection?.effectiveType?.includes('2g')) setLoaded(selected)
-          }}
+          onReady={() => ready(selected)}
         />
         {many && (
           <>
@@ -249,7 +296,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
           if (selected !== current && frame.current?.querySelector('[data-gallery-photo]') === document.activeElement) restorePhotoFocus.current = true
           setSelected(current)
           setViewer(null)
-          setZoomed(false)
+          setZoom(1)
           setOverview(false)
         }}
         className="m-auto h-dvh max-h-dvh w-screen max-w-none overscroll-contain border-0 bg-navy-900 p-0 text-white backdrop:bg-black/90"
@@ -263,12 +310,12 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
               </button>
             </div>
             {overview ? (
-              <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-5">
+              <div className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-5">
                 <div className="mx-auto grid max-w-6xl grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                   {images.map((image, index) => (
                     <button
                       key={index} type="button" aria-label={`Skoða mynd ${index + 1} af ${count}`} aria-pressed={index === current}
-                      onClick={() => choose(index)}
+                      ref={index === current ? currentTile : undefined} onClick={() => choose(index)}
                       className="relative aspect-[4/3] overflow-hidden rounded-lg border-2 border-transparent bg-navy-800 focus-visible:outline-white aria-pressed:border-accent"
                     >
                       <OverviewPhoto src={image} />
@@ -278,12 +325,22 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
                 </div>
               </div>
             ) : (
-              <div ref={stage} {...touch} className={`min-h-0 flex-1 overscroll-contain ${zoomed ? 'overflow-auto' : 'touch-pan-y touch-pinch-zoom overflow-hidden'}`}>
-                <div className={`relative bg-navy-900 ${zoomed ? 'size-[200%]' : 'size-full'}`}>
+              <div ref={stage} {...touch} onTouchMove={pinchZoom}
+                className={`min-h-0 flex-1 overscroll-contain [container-type:size] ${zoomed ? 'touch-pan-x touch-pan-y overflow-auto' : 'touch-none overflow-hidden'}`}>
+                {/* Scale the contained photo, leaving no scrollable space beyond its edges. */}
+                <div className="relative size-full min-h-full min-w-full bg-navy-900 transition-none"
+                  style={zoomed && aspect ? {
+                    width: `min(${zoom * 100}cqw, ${zoom * 100 * aspect}cqh)`,
+                    height: `min(${zoom * 100}cqh, ${zoom * 100 / aspect}cqw)`,
+                  } : undefined}>
                   <Photo
                     key={current} src={images[current]} alt={`${alt} — mynd ${current + 1}`}
-                    label={zoomed ? 'Minnka mynd' : 'Stækka mynd tvöfalt'}
-                    sizes={zoomed ? '200vw' : '100vw'} zoomed={zoomed} onClick={() => setZoomed(value => !value)}
+                    label={`${zoomed ? 'Minnka' : 'Stækka'} mynd ${current + 1} af ${count}: ${alt}`}
+                    sizes={zoomed ? '200vw' : '100vw'} zoomed={zoomed} onClick={toggleZoom}
+                    onReady={image => {
+                      setAspect(image.naturalWidth / image.naturalHeight)
+                      ready(current)
+                    }}
                   />
                 </div>
               </div>
@@ -295,7 +352,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
               {!overview && many && <button type="button" aria-label="Fyrri mynd í stækkuðum glugga" onClick={() => choose(previous)} className={viewerAction}><Chevron direction="left" /></button>}
               <p aria-live="polite" className="text-center text-sm tabular-nums">{overview ? `Allar myndir (${count})` : `Mynd ${current + 1}/${count}`}</p>
               {!overview && many && <button type="button" aria-label="Næsta mynd í stækkuðum glugga" onClick={() => choose(next)} className={viewerAction}><Chevron direction="right" /></button>}
-              {!overview && <button type="button" className={viewerAction} aria-pressed={zoomed} onClick={() => setZoomed(value => !value)}>{zoomed ? '1×' : '2×'}</button>}
+              {!overview && <button type="button" className={viewerAction} onClick={() => toggleZoom()}>{zoomed ? '1×' : '2×'}</button>}
             </div>
           </div>
         )}

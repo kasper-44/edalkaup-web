@@ -104,7 +104,9 @@ function CompareTray({ cars, onRemove, onClear, onCompare }: {
 }
 
 const actionClass = 'flex min-h-11 flex-1 items-center justify-center gap-2 px-2 py-2.5 text-sm font-medium transition-colors hover:bg-accent/10 aria-pressed:bg-accent/15 aria-pressed:text-accent-dark disabled:opacity-45 dark:aria-pressed:text-accent'
-const categoryClass = 'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 text-sm font-medium hover:border-accent-dark aria-[current=page]:border-accent-dark aria-[current=page]:bg-accent/15 dark:border-white/20 dark:bg-navy-800 dark:aria-[current=page]:border-accent'
+// Contain the absolute screen-reader labels inside the scrolling row on mobile.
+const categoryClass = 'relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-2 text-[13px] font-medium min-[360px]:px-2.5 sm:px-3.5 sm:text-sm hover:border-accent-dark aria-[current=page]:border-accent-dark aria-[current=page]:bg-accent/15 dark:border-white/20 dark:bg-navy-800 dark:aria-[current=page]:border-accent'
+const phoneLabels: Record<string, string> = { rafmagnsbilar: 'Rafbílar', jeppar: 'Jeppar' }
 const quickClass = 'min-h-11 lg:min-h-[3.25rem] rounded-lg border border-black/15 bg-white px-2 text-sm font-semibold hover:border-accent-dark aria-pressed:border-accent-dark aria-pressed:bg-accent/15 dark:border-white/20 dark:bg-navy-800 dark:aria-pressed:border-accent'
 
 function QuickFilters({ filters, onChange }: { filters: InventoryFilters; onChange: (filters: InventoryFilters) => void }) {
@@ -137,12 +139,17 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
   const [compact, setCompact] = useState<boolean | 'mobile'>('mobile')
   const { saved, ready, toggle, persistent } = useSavedCars()
   const resultsHeading = useRef<HTMLHeadingElement>(null)
+  const categoryNav = useRef<HTMLElement>(null)
   const savedCars = useMemo(() => cars.filter(car => saved.includes(car.id)), [cars, saved])
   const pool = savedOnly ? savedCars : cars
   const includeVat = filters.includeVat === '1'
   const results = useMemo(() => sortCars(filterCars(pool, filters), sort, includeVat), [pool, filters, sort, includeVat])
   const comparedCars = selected.flatMap(slug => cars.filter(car => car.slug === slug))
   const active = activeInventoryFilters(filters)
+  // A different category changes the pool, not the shopper's budget, seat
+  // requirements or sort order. Selections belong to the original pool.
+  const categoryQuery = inventoryQuery('', { filters, sort, savedOnly: false, selected: [], compareOpen: false })
+  const categoryPool = !scoped && savedOnly ? filterCars(cars, filters) : results
   // The three shortcuts already show their current value and can be reset
   // in place. Repeating them as chips would push the first price off screen.
   const details = active.filter(({ key }) => key !== 'maxPrice'
@@ -161,6 +168,16 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
     window.addEventListener('popstate', readLocation)
     return () => window.removeEventListener('popstate', readLocation)
   }, [readLocation])
+
+  useLayoutEffect(() => {
+    const nav = categoryNav.current
+    const link = nav?.querySelector('a[aria-current="page"]')
+    if (!nav || !link) return
+    const bounds = nav.getBoundingClientRect()
+    const item = link.getBoundingClientRect()
+    if (item.right > bounds.right - 8) nav.scrollLeft += item.right - bounds.right + 16
+    else if (item.left < bounds.left + 8) nav.scrollLeft -= bounds.left - item.left + 16
+  }, [pathname])
 
   function update(patch: Partial<InventoryState>) {
     const next = { ...state, ...patch }
@@ -201,16 +218,24 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
         </div>
         {intro && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">{intro}</p>}
 
-        <nav aria-label="Bílaflokkar" className="-mx-4 mt-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mt-4 lg:flex-wrap">
-          <Link href="/bilar" onClick={() => { if (!scoped) reset() }} aria-current={!scoped && !savedOnly ? 'page' : undefined} className={categoryClass}>Allir bílar</Link>
+        <nav ref={categoryNav} aria-label="Bílaflokkar" className="-mx-4 mt-1 flex gap-1.5 overflow-x-auto px-3 py-1 [scrollbar-width:none] sm:mt-4 sm:gap-2 sm:px-4 lg:flex-wrap">
+          <Link href={'/bilar' + (scoped ? categoryQuery : '')} prefetch={categoryQuery ? false : null}
+            onClick={() => { if (!scoped) reset() }} aria-current={!scoped && !savedOnly ? 'page' : undefined} className={categoryClass}>
+            <span>Allir<span className="max-sm:sr-only"> bílar</span></span>
+          </Link>
           {INVENTORY_CATEGORIES.map(category => {
             const href = '/bilar/flokkur/' + category.slug
-            const count = !scoped ? cars.filter(category.matches).length : null
-            if (count === 0) return null
+            if (!scoped && !cars.some(category.matches)) return null
+            const count = !scoped ? categoryPool.filter(category.matches).length : null
+            const brief = phoneLabels[category.slug]
             return (
-              <Link key={category.slug} href={href} aria-current={pathname === href ? 'page' : undefined} className={categoryClass}>
-                {category.short}
-                {count !== null && <span className="text-xs text-slate-500 dark:text-slate-300">{count}</span>}
+              <Link key={category.slug} href={href + categoryQuery} prefetch={categoryQuery ? false : null}
+                aria-current={pathname === href ? 'page' : undefined} className={categoryClass}>
+                {brief ? <>
+                  <span className="sm:hidden">{brief}{category.slug === 'jeppar' && <span className="max-[359px]:sr-only"> / SUV</span>}</span>
+                  <span className="hidden sm:inline">{category.short}</span>
+                </> : category.short}
+                {count !== null && <span className="max-sm:sr-only text-xs text-slate-500 dark:text-slate-300">{count}</span>}
               </Link>
             )
           })}

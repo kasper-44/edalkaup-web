@@ -1,3 +1,4 @@
+import { readCatalogFacts } from '@/lib/catalogFacts'
 import { publicCarSlug } from '@/lib/carPath'
 import { priceReduction } from '@/lib/priceReduction'
 import { withVatFlag } from '@/lib/priceVat'
@@ -30,6 +31,7 @@ export function adaptCar(row: any) {
     vatLabel: readVatLabel(car.vat_label ?? car.vatLabel),
     priceUSD: undefined,
     mileage: car.mileage_km ?? null,
+    ...readCatalogFacts(car),
     color: car.exterior_colour || 'Ótilgreind',
     exteriorColor: car.exterior_colour || 'Ótilgreind',
     interiorColor: car.interior_colour || 'Ótilgreind',

@@ -22,6 +22,10 @@ export interface Car {
   previousPrice?: number | null
   priceUSD?: number
   mileage: number | null // km; null means unknown
+  /** Advertised figures when supplied for this individual listing. */
+  rangeKm?: number
+  batteryKwh?: number
+  towingKg?: number
   color: string
   exteriorColor: string
   interiorColor: string

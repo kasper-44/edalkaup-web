@@ -12,6 +12,9 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
   const [mode, setMode] = useState<'waiting' | 'embedded' | 'standalone'>('waiting')
   const [draft, dispatch] = useReducer(updateQuote, emptyQuote)
   const [sent, setSent] = useState(false)
+  // The submit handler captures the reviewed revision for this attempt.
+  // A later review must not relabel an earlier request still in flight.
+  const [revision, setRevision] = useState<number>()
 
   useEffect(() => {
     if (window.parent === window) {
@@ -23,6 +26,8 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
       const message = readQuoteDraft(brand, event.origin, event.data)
       if (!message) return
       host.current = event.origin
+      const next = (event.data as { revision?: unknown }).revision
+      setRevision(typeof next === 'number' && Number.isSafeInteger(next) && next > 0 ? next : undefined)
       dispatch({ type: 'review', value: message })
       setMode('embedded')
     }
@@ -54,7 +59,10 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
     completed.current = true
     dispatch({ type: 'clear' })
     setSent(true)
-    if (host.current) window.parent.postMessage({ type: 'quote:sent', brand }, host.current)
+    if (host.current) {
+      const notice = { type: 'quote:sent', brand }
+      window.parent.postMessage(revision ? { ...notice, revision } : notice, host.current)
+    }
   }
 
   return (

@@ -4,6 +4,7 @@ import { useInventoryDialog } from '@/components/useInventoryDialog'
 import InventoryPhoto from '@/components/InventoryPhoto'
 import Link from 'next/link'
 import { type Car, formatMileage, formatPrice } from '@/data/cars'
+import { comparisonFacts } from '@/lib/catalogFacts'
 import { vehicleTitle } from '@/lib/listingSeo'
 import { bodyLabel, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
 import { openInquiryModal } from '@/lib/goToInquiry'
@@ -12,10 +13,11 @@ import { expectedArrivalLabel } from '@/lib/transit'
 import InventoryIcon from '@/components/InventoryIcon'
 import ArrowIcon from '@/components/ArrowIcon'
 
-const rows: { label: string; value: (car: Car) => string }[] = [
+const rows: { label: string; value: (car: Car) => string | null }[] = [
   { label: 'Árgerð', value: car => String(car.year) },
   { label: 'Akstur', value: car => formatMileage(car.mileage) },
   { label: 'Eldsneyti', value: car => fuelLabel(car.fuelType) },
+  ...comparisonFacts,
   { label: 'Drif', value: car => driveLabel(car.drivetrain) || 'Ótilgreint' },
   { label: 'Fjöldi sæta', value: car => car.seats > 0 ? String(car.seats) : 'Ótilgreint' },
   { label: 'Gírkassi', value: car => car.transmission },
@@ -57,7 +59,9 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
   const columns = cars.length === 3 ? 'grid-cols-3 sm:grid-cols-[8rem_repeat(3,minmax(0,1fr))]' : 'grid-cols-2 sm:grid-cols-[8rem_repeat(2,minmax(0,1fr))]'
   const visibleRows = rows.filter(row => {
     const values = new Set(cars.map(row.value))
-    if (values.size === 1 && values.has('Ótilgreint')) return false
+    // A missing measurement is not evidence that two vehicles differ.
+    values.delete(null)
+    if (!values.size || (values.size === 1 && values.has('Ótilgreint'))) return false
     return !differences || values.size > 1
   })
 
@@ -133,7 +137,11 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
             {visibleRows.map(row => (
               <tr key={row.label} className={'grid border-b border-black/10 py-1.5 dark:border-white/10 ' + columns}>
                 <th scope="row" className="col-span-full px-1 pb-1 font-medium text-slate-600 sm:col-span-1 sm:p-2 dark:text-slate-300">{row.label}</th>
-                {cars.map(car => <td key={car.id} className="px-1 font-medium sm:p-2">{row.value(car)}</td>)}
+                {cars.map(car => (
+                  <td key={car.id} className="px-1 font-medium tabular-nums sm:p-2">
+                    {row.value(car) ?? <><span aria-hidden="true">—</span><span className="sr-only">Ótilgreint</span></>}
+                  </td>
+                ))}
               </tr>
             ))}
             <tr className={'grid pt-2 ' + columns}>

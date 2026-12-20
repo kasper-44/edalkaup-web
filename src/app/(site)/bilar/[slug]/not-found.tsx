@@ -52,12 +52,12 @@ export default function MissingCar() {
           <Link className="dealer-button" href="/bilar" onClick={() => record('browse')}>Sjá alla bíla <ArrowIcon /></Link>
           <button className="dealer-button dealer-button-outline" onClick={ask} type="button">Spyrja um svipaðan bíl</button>
         </div>
-        {rows.length > 0 && (
+        {(group !== 'allir' || rows.length > 0) && (
           <div className="mt-8 border-t border-black/10 pt-6 dark:border-white/15">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl font-bold tracking-tight">{groups[group]}</h2>
               {group !== 'allir' && <Link className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4"
-                onClick={() => record('browse')} href={'/bilar/flokkur/' + group}>Sjá fleiri <ArrowIcon /></Link>}
+                onClick={() => record('browse')} href={'/bilar/flokkur/' + group}>{rows.length ? 'Sjá fleiri' : 'Skoða flokk'} <ArrowIcon /></Link>}
             </div>
             <div className="grid gap-3 lg:grid-cols-3">
               {rows.map((car, i) => (

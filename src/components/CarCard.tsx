@@ -3,6 +3,7 @@ import InventoryPhoto from '@/components/InventoryPhoto'
 import Link from 'next/link'
 import { type Car, formatMileage, formatPrice } from '@/data/cars'
 import { driveKey, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
+import { cardFact } from '@/lib/catalogFacts'
 import { vehicleTitle } from '@/lib/listingSeo'
 import { listingRibbonKinds } from '@/lib/listingRibbon'
 import { vatIncludedPriceSubtitle, withVatFlag } from '@/lib/priceVat'
@@ -34,6 +35,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
     : inventory ? '(min-width: 1280px) 298px, (min-width: 1024px) calc(50vw - 180px), (min-width: 640px) 48vw, ' + (mobile ? '38vw' : '100vw')
     : '(min-width: 1280px) 390px, (min-width: 1024px) 32vw, (min-width: 768px) 50vw, 100vw'
   const title = vehicleTitle(car)
+  const fact = cardFact(car)
   const arrival = car.status === 'in-transit' ? expectedArrivalLabel(car.expectedArrival) : null
   const vat = car.price > 0 ? vatIncludedPriceSubtitle(withVatFlag(car)) : null
   const estimate = includeVat ? estimatedVatTotal(car) : null
@@ -54,7 +56,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
 
   return (
     <article className="dealer-card flex h-full flex-col overflow-hidden transition-shadow hover:shadow-[0_12px_32px_rgba(10,15,28,.12)]">
-      <Link href={'/bilar/' + car.slug} className={'group flex flex-1 focus-visible:-outline-offset-4 ' + frame} aria-label={'Skoða bíl: ' + [title, ...specs, arrival || car.availability, priceLabel].filter(Boolean).join(', ')}>
+      <Link href={'/bilar/' + car.slug} className={'group flex flex-1 focus-visible:-outline-offset-4 ' + frame} aria-label={'Skoða bíl: ' + [title, ...specs, fact, arrival || car.availability, priceLabel].filter(Boolean).join(', ')}>
         <div className={'relative aspect-[16/10] overflow-hidden bg-gray-100 dark:bg-navy-700 ' + imageSlot}>
           <InventoryPhoto
             src={car.images[0]} alt={title} priority={priority}
@@ -93,6 +95,11 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
               </li>
             ))}
           </ul>
+          {fact && (
+            <p className="mt-1 text-xs leading-snug font-semibold text-balance text-slate-800 tabular-nums sm:text-sm dark:text-slate-100">
+              {fact}
+            </p>
+          )}
           {(arrival || car.availability) && <p className="mt-2 text-xs font-semibold text-accent-dark dark:text-accent">{arrival || car.availability}</p>}
           <div className={mobile ? 'mt-2 sm:mt-auto sm:pt-3' : compact ? 'mt-2' : 'mt-auto pt-3'}>
             <div className={'flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 ' + (mobile ? 'sm:border-t sm:border-black/10 sm:pt-3 sm:dark:border-white/10' : compact ? '' : 'border-t border-black/10 pt-3 dark:border-white/10')}>
