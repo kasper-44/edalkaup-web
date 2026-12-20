@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { DEALER_EMAIL } from '@/lib/site'
 import { isQuoteBrand, quoteBrands } from '@/lib/quoteBrand'
 import { trackInquiry } from '@/lib/analytics'
@@ -21,6 +21,10 @@ interface ContactFormProps {
   onAccepted?: () => void
 }
 
+// Until the JSON handler is attached a native form submission cannot send a request.
+const subscribe = () => () => {}
+const inBrowser = () => true
+const onServer = () => false
 const maxMessageLength = 4000
 const inputClass = 'w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-base text-gray-950 transition-colors focus:border-accent-dark focus:ring-2 focus:ring-accent/40 dark:border-slate-600 dark:bg-navy-700 dark:text-white'
 const labelClass = 'mb-1.5 block text-sm font-semibold text-gray-800 dark:text-slate-200'
@@ -44,6 +48,7 @@ export default function ContactForm({
   carTitle, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
 }: ContactFormProps) {
   const formId = useId()
+  const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer)
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -143,7 +148,7 @@ export default function ContactForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} onInput={markStarted} aria-busy={sending} aria-labelledby={nameId}
+    <form action="/api/contact" method="post" onSubmit={handleSubmit} onInput={markStarted} aria-busy={sending} aria-labelledby={nameId}
       className={`dealer-card ${compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-7 space-y-4'}`}>
       <div>
         <h3 id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}`}>{title}</h3>
@@ -209,7 +214,10 @@ export default function ContactForm({
           </p>
         </div>
       )}
-      <button type="submit" disabled={sending} className="dealer-button w-full disabled:cursor-wait disabled:opacity-60">
+      <noscript>
+        <p>Virkjaðu JavaScript til að senda eða hringdu í <a href="tel:+3546992011" className="underline">699 2011</a>.</p>
+      </noscript>
+      <button type="submit" disabled={sending || !hydrated} className="dealer-button w-full disabled:cursor-wait disabled:opacity-60">
         {sending ? 'Sendi…' : quote ? 'Senda tilboðsbeiðni' : 'Senda fyrirspurn'} <ArrowIcon direction="right" />
       </button>
     </form>

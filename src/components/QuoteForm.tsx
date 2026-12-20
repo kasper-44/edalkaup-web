@@ -30,11 +30,11 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
       setMode('embedded')
     }
     window.addEventListener('message', review)
-    for (const origin of info.origins) {
-      window.parent.postMessage({ type: 'quote:ready', brand }, origin)
-    }
+    // No draft or personal data is included in this public readiness signal.
+    // All later messages use the verified parent origin and exact source window.
+    window.parent.postMessage({ type: 'quote:ready', brand }, '*')
     return () => window.removeEventListener('message', review)
-  }, [brand, info])
+  }, [brand])
 
   useEffect(() => {
     const element = wrapper.current

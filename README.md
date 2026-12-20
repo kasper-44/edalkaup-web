@@ -141,3 +141,21 @@ npm run build && npm start   # local production build
 - [x] Logo SVG for schema (`public/logo.svg`)
 - [ ] Add privacy policy page (`/personuvernd`)
 - [ ] Tune `MAX_PAGES_PER_MODEL` / `TARGETS` in `sync_inventory.py` as needed
+
+## Quote requests and lead measurement
+
+Eðaldekk and Eðalpartar use the same Eðalkaup contact form and email provider at
+`/fyrirspurn/edaldekk` and `/fyrirspurn/edalpartar`. Each page can also be
+opened directly. An embedded form accepts a plain-text draft only from its own
+shop, checks the calling window and origin, and requires a separate user
+submission. No customer data is put in the iframe URL. The parent receives
+only readiness, height and confirmation events. The subject and email body
+identify the brand. Neither route takes payments or places orders.
+
+Vercel events `inquiry_start`, `inquiry_sent` and `inquiry_error` record the
+fixed placement, including the two brand codes. A start is the first edit or
+choice of question per draft. Sent requires an email provider identifier
+and a confirmed API response. Errors are failed attempts, including timeouts.
+The fields, VIN and message are never event properties. Calls and inquiries
+are separate indicators of interest. Neither is proof of a completed sale.
+Test the email route with the mocked provider in `npm test`.
