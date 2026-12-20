@@ -52,6 +52,12 @@ export function shortCarId(id: string): string {
   return id.slice(0, 6).toLowerCase()
 }
 
+/** Compact display reference shared by the comparison and the listing form. */
+export function publicCarReference({ id, year }: { id: string; year: number }): string {
+  const code = '#' + shortCarId(id).toUpperCase()
+  return year > 0 ? `${year} ${code}` : code
+}
+
 export function publicCarSlug(car: {
   id: string
   title?: string | null

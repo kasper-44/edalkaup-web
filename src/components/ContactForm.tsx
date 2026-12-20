@@ -10,6 +10,8 @@ import ArrowIcon from '@/components/ArrowIcon'
 
 interface ContactFormProps {
   carTitle?: string
+  /** Display only. Keep the submitted title and the buyer's message unchanged. */
+  carReference?: string
   carUrl?: string
   carVin?: string
   variant?: 'full' | 'compact'
@@ -45,7 +47,7 @@ type MarketingWindow = Window & {
 }
 
 export default function ContactForm({
-  carTitle, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
+  carTitle, carReference, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
 }: ContactFormProps) {
   const formId = useId()
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer)
@@ -160,6 +162,7 @@ export default function ContactForm({
         <h3 id={nameId} className="mb-2 text-xl font-bold">{quote ? 'Tilboðsbeiðnin hefur verið send' : 'Takk fyrir fyrirspurnina!'}</h3>
         {quote && <p className="mb-2 font-semibold">Eðalkaup · {quote.name}</p>}
         {carTitle && <p className="mb-2 font-semibold">{carTitle}</p>}
+        {carReference && <p className="mb-2 text-sm font-semibold tabular-nums">{carReference}</p>}
         <p className="text-sm text-gray-600 dark:text-slate-300">
           {quote ? 'Við förum yfir beiðnina á opnunartíma og svörum með tölvupósti eða í síma ef þú gafst upp númer.' : 'Við höfum samband á opnunartíma, mánudaga til föstudaga kl. 9–17.'}
         </p>
@@ -172,7 +175,10 @@ export default function ContactForm({
     <form action="/api/contact" method="post" onSubmit={handleSubmit} onInput={markStarted} aria-busy={sending} aria-labelledby={nameId}
       className={`dealer-card ${compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-7 space-y-4'}`}>
       <div>
-        <h3 id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}`}>{title}</h3>
+        <h3 id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}${carReference ? ' flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1' : ''}`}>
+          {title}
+          {carReference && <span className="text-sm font-semibold tracking-normal text-slate-600 tabular-nums dark:text-slate-300">{carReference}</span>}
+        </h3>
         {quote && <p className="mt-2 text-sm leading-relaxed">Eðalkaup tekur við beiðninni. Staðfesta þarf verð og framboð. Beiðnin er óbindandi.</p>}
         {carTitle && <p className="mt-1.5 text-base font-semibold text-accent-dark dark:text-accent">{carTitle}</p>}
         <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">Við svörum á opnunartíma, mán.–fös. kl. 9–17.</p>

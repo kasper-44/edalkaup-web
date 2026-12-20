@@ -11,7 +11,7 @@ import CallLink from '@/components/CallLink'
 import ListingRibbons, { StruckPrice } from '@/components/ListingRibbon'
 import { displayExteriorColour } from '@/lib/exteriorColour'
 import { listingRibbonKinds } from '@/lib/listingRibbon'
-import { publicCarSlug, shortCarId } from '@/lib/carPath'
+import { publicCarReference, publicCarSlug, shortCarId } from '@/lib/carPath'
 import { mileageKm, presentText, vehicleTitle, type ListingCar } from '@/lib/listingSeo'
 import { priceReduction, type PriceReductionInput } from '@/lib/priceReduction'
 import { vatIncludedPriceSubtitle, type VatPriceFields } from '@/lib/priceVat'
@@ -249,7 +249,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
           {reviewId && <div id="myndband"><YouTubeReview videoId={reviewId} carName={title} /></div>}
         </div>
         <div id="fyrirspurn" className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
-          <ContactForm carTitle={title} carUrl={listingUrl} carVin={car.vin || undefined} source="bilur" />
+          <ContactForm carTitle={title} carReference={publicCarReference(car)} carUrl={listingUrl} carVin={car.vin || undefined} source="bilur" />
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={`https://wa.me/3546992011?text=${encodeURIComponent(`Hæ, ég hef áhuga á ${title}. ${listingUrl}`)}`}

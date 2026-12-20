@@ -5,7 +5,7 @@ import InventoryPhoto from '@/components/InventoryPhoto'
 import Link from 'next/link'
 import { type Car, formatMileage, formatPrice } from '@/data/cars'
 import { comparisonFacts } from '@/lib/catalogFacts'
-import { shortCarId } from '@/lib/carPath'
+import { publicCarReference, shortCarId } from '@/lib/carPath'
 import { vehicleTitle } from '@/lib/listingSeo'
 import { bodyLabel, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
 import { openInquiryModal } from '@/lib/goToInquiry'
@@ -16,7 +16,6 @@ import ArrowIcon from '@/components/ArrowIcon'
 
 const seating = { label: 'Fjöldi sæta', value: (car: Car) => car.seats > 0 ? String(car.seats) : 'Óskráður' }
 const rows: { label: string; value: (car: Car) => string | null }[] = [
-  { label: 'Árgerð', value: car => String(car.year) },
   { label: 'Akstur', value: car => formatMileage(car.mileage) },
   { label: 'Eldsneyti', value: car => fuelLabel(car.fuelType) },
   comparisonFacts.range,
@@ -96,15 +95,24 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
 
   return (
     <dialog ref={ref} onCancel={onClose} aria-labelledby="compare-title"
-      className="m-auto max-h-[94dvh] w-[min(97vw,62rem)] max-w-full overscroll-contain rounded-2xl bg-white p-0 text-gray-950 backdrop:bg-black/60 dark:bg-navy-800 dark:text-white">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/10 bg-white px-4 py-2 sm:px-6 dark:border-white/10 dark:bg-navy-800">
-        <h2 id="compare-title" className="text-xl font-bold tracking-tight">Samanburður bíla</h2>
-        <button type="button" autoFocus onClick={onClose} className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold">
-          Loka <InventoryIcon name="close" className="size-5" />
-        </button>
+      className="m-auto max-h-[94dvh] w-[min(97vw,62rem)] max-w-full scroll-pt-28 scroll-pb-20 overscroll-contain rounded-2xl bg-white p-0 text-gray-950 backdrop:bg-black/60 dark:bg-navy-800 dark:text-white">
+      <div className="sticky top-0 z-10 border-b border-black/10 bg-white dark:border-white/10 dark:bg-navy-800">
+        <div className="flex items-center justify-between gap-2 px-4 py-2 sm:px-6">
+          <h2 id="compare-title" className="text-xl font-bold tracking-tight">Samanburður bíla</h2>
+          <button type="button" autoFocus onClick={onClose} className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold">
+            Loka <InventoryIcon name="close" className="size-5" />
+          </button>
+        </div>
+        {/* Repeat the column identities while the names and pictures scroll away. */}
+        <div aria-hidden="true" className={'grid bg-slate-100 px-2 py-1 text-sm font-semibold tabular-nums sm:px-6 dark:bg-navy-700 ' + columns}>
+          <span className="hidden px-2 font-medium sm:block">Árgerð og nr.</span>
+          {cars.map(car => (
+            <span key={car.id} className="px-1 sm:px-2">{publicCarReference(car)}</span>
+          ))}
+        </div>
       </div>
       <div className="px-2 pb-5 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 px-1.5 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 px-1.5 py-0.5">
           <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={differences} onChange={event => setDifferences(event.target.checked)} className="size-4 accent-accent-dark" />
             Aðeins mismunur
@@ -125,6 +133,7 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
                       </div>
                     )}
                     {vehicleTitle(car)}
+                    <span className="sr-only">{car.year > 0 && `, árgerð ${car.year}`}, auglýsing {shortCarId(car.id).toUpperCase()}</span>
                   </Link>
                 </th>
               ))}
@@ -172,20 +181,18 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
               <th scope="row" className="sr-only sm:not-sr-only sm:p-2">Auglýsing</th>
               {cars.map(car => (
                 <td key={car.id} className="flex min-w-0 flex-col px-1 sm:px-2">
-                  <span className="font-semibold">{car.model} · {car.year}</span>
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <span className="sr-only">Auglýsing </span>{shortCarId(car.id).toUpperCase()}
-                  </span>
-                  <Link href={'/bilar/' + car.slug} aria-label={'Skoða bíl: ' + vehicleTitle(car)} className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent-dark dark:text-accent">
+                  <span className="font-semibold">{car.model}</span>
+                  <Link href={'/bilar/' + car.slug} aria-label={'Skoða bíl: ' + vehicleTitle(car) + ', ' + publicCarReference(car)} className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent-dark dark:text-accent">
                     Skoða bíl <ArrowIcon direction="right" />
                   </Link>
                   <Link
                     href={'/bilar/' + car.slug + '#fyrirspurn'}
                     prefetch={false}
-                    aria-label={'Fyrirspurn um ' + vehicleTitle(car) + ', auglýsingu ' + shortCarId(car.id).toUpperCase()}
-                    className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-400 px-1.5 py-2 text-center font-semibold hover:bg-slate-100 sm:max-w-48 dark:border-slate-500 dark:hover:bg-white/10"
+                    aria-label={'Fyrirspurn ' + publicCarReference(car) + ' · ' + vehicleTitle(car)}
+                    className="mt-auto inline-flex min-h-11 flex-col items-center justify-center rounded-lg border border-slate-400 px-1 py-1.5 text-center font-semibold hover:bg-slate-100 sm:max-w-48 dark:border-slate-500 dark:hover:bg-white/10"
                   >
-                    Fyrirspurn
+                    Fyrirspurn{' '}
+                    <span className="text-xs font-medium text-slate-600 tabular-nums dark:text-slate-300">{publicCarReference(car)}</span>
                   </Link>
                 </td>
               ))}

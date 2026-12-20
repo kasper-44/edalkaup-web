@@ -71,8 +71,25 @@ for (const selection of [[listing, other], [other, missing, listing]]) {
   const html = compare(selection)
   const contacts = Array.from(html.matchAll(/href="([^"]+#fyrirspurn)"/g), match => match[1])
   assert.deepEqual(contacts, selection.map(car => '/bilar/' + car.slug + '#fyrirspurn'))
-  assert.equal(html.match(/aria-label="Fyrirspurn um /g)?.length, selection.length)
+  assert.equal(html.match(/aria-label="Fyrirspurn /g)?.length, selection.length)
   assert.doesNotMatch(html, /Ástand og afhending|data-question|\?message=|\?spurning=/)
+}
+
+// Same model and even the same year can refer to distinct listings. Keep the
+// pinned order, accessible column headers and individual actions in sync.
+const twin = catalogCard(adaptCar({ ...base, id: 'f010ab36-0000-4000-8000-000000000000', year: 2026 }))
+for (const selection of [[listing, twin], [twin, listing], [twin, other, listing]]) {
+  const html = compare(selection)
+  const expected = selection.map(car => car.year + ' #' + car.id.slice(0, 6).toUpperCase())
+  const pinned = html.slice(html.indexOf('sticky top-0'), html.indexOf('Aðeins mismunur'))
+  const actions = html.slice(html.lastIndexOf('<tr'), html.lastIndexOf('</tr>'))
+  assert.deepEqual(Array.from(actions.matchAll(/aria-label="Fyrirspurn (\d{4} #[A-F0-9]{6}) · /g), m => m[1]), expected)
+  for (const area of [pinned, actions]) {
+    assert.deepEqual(Array.from(area.matchAll(/>(\d{4} #[A-F0-9]{6})</g), m => m[1]), expected)
+  }
+  const headers = html.slice(html.indexOf('<thead'), html.indexOf('</thead>'))
+  assert.deepEqual(Array.from(headers.matchAll(/árgerð (\d{4}), auglýsing ([A-F0-9]{6})/g), m => m[1] + ' #' + m[2]), expected)
+  assert.doesNotMatch(html, /f010ab36-0000|ABCDEFG1234567890|name="message"/)
 }
 
 // Price differences always use the current advertised prices, never estimates or reductions.
