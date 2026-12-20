@@ -336,7 +336,7 @@ export function specRows(offers: SierraOffer[]): SpecRow[] {
 
 function carNode(offer: SierraOffer): Record<string, unknown> {
   const node: Record<string, unknown> = {
-    '@type': ['Product', 'Car'],
+    '@type': offer.vatLabel === '+ VSK' ? 'Car' : ['Product', 'Car'],
     '@id': `${offer.url}#vehicle`,
     name: offer.name,
     brand: { '@type': 'Brand', name: offer.make },
@@ -349,12 +349,12 @@ function carNode(offer: SierraOffer): Record<string, unknown> {
     node.itemCondition = 'https://schema.org/UsedCondition'
     node.mileageFromOdometer = { '@type': 'QuantitativeValue', value: offer.km, unitCode: 'KMT' }
   }
+  if (offer.vatLabel === '+ VSK') return node
   node.offers = {
     '@type': 'Offer',
     url: offer.url,
     price: offer.price,
     priceCurrency: 'ISK',
-    availability: offer.inTransit ? 'https://schema.org/PreOrder' : 'https://schema.org/LimitedAvailability',
   }
   return node
 }

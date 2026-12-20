@@ -132,6 +132,12 @@ assert.equal(directAnswer(one).includes('16.590.000'), false)
 assert.equal(directAnswer(one).includes('16.890.000'), true)
 assert.equal(hubJsonLd(one, faqItems(one))['@graph'][1].numberOfItems, 1)
 
+const netOnly = sierraOffersFromRows([{ ...white, vat_label: '+ VSK' }])
+assert.ok(directAnswer(netOnly).includes('16.590.000 kr. + VSK'))
+const netList = hubJsonLd(netOnly, faqItems(netOnly))['@graph'][1] as typeof list
+assert.equal(netList.itemListElement[0].item['@type'], 'Car')
+assert.equal('offers' in netList.itemListElement[0].item, false)
+
 const gone = sierraOffersFromRows([{ ...deepOcean, status: 'sold' }, { ...white, price_isk: null }])
 assert.equal(gone.length, 0)
 assert.equal(directAnswer(gone).includes('16.890.000'), false)

@@ -92,7 +92,7 @@ assert.equal(
 )
 assert.equal(
   listingMetaDescription(grenadier),
-  `Ineos Grenadier Off-Road pakki til sölu hjá Eðalkaup — ljósbrúnn, 36.000 km, ${formatPrice(14990000)} Hringdu í 699 2011.`,
+  `Ineos Grenadier Off-Road pakki 2023 til sölu hjá Eðalkaup — ${formatPrice(14990000)} · 36.000 km · ljósbrúnn. Hringdu í 699 2011.`,
 )
 assert.equal(listingMetaDescription(grenadier).includes('Norður-Ameríku'), false)
 assert.equal(listingMetaDescription(grenadier).includes(formatPrice(grenadier.price_isk)), true)
@@ -107,7 +107,7 @@ assert.equal(listingMetaDescription(transit).includes('Norður-Ameríku'), false
 assert.equal(listingMetaDescription(transit).includes('2.890.000 kr.'), true)
 assert.equal(listingMetaDescription(transit).includes('kr..'), false)
 
-assert.equal(listingMetaDescription(sequoia).includes('Innfluttur frá Norður-Ameríku.'), true)
+assert.equal(listingMetaDescription(sequoia).includes('Í boði frá Bandaríkjunum.'), true)
 assert.equal(listingMetaDescription(sequoia).includes('25.490.000 kr.'), true)
 assert.equal(isNorthAmericanOrigin('US'), true)
 assert.equal(isNorthAmericanOrigin('CA'), true)
@@ -133,9 +133,9 @@ assert.equal(serialized.includes('SHOULDNOTAPPEARVIN123'), true)
 assert.equal(carLd.vehicleIdentificationNumber, 'SHOULDNOTAPPEARVIN123')
 assert.equal(carLd.url, 'https://www.edalkaup.is/bilar/' + slug)
 assert.equal(carLd.itemCondition, 'https://schema.org/UsedCondition')
-const offer = carLd.offers as { price: number; availability: string; seller: Record<string, string> }
+const offer = carLd.offers as { price: number; seller: Record<string, string> }
 assert.equal(offer.price, 14990000)
-assert.equal(offer.availability, 'https://schema.org/LimitedAvailability')
+assert.equal('availability' in offer, false)
 assert.equal(carLd.color, 'Ljósbrúnn')
 assert.equal(carLd.vehicleConfiguration, 'Off-Road pakki')
 assert.equal('additionalProperty' in carLd, false)
@@ -161,7 +161,7 @@ assert.equal(rich.vehicleTransmission, 'Sjálfskipting')
 assert.equal(rich.numberOfDoors, 5)
 assert.equal(rich.vehicleIdentificationNumber, 'SALLAAA146A123456')
 assert.deepEqual(rich.vehicleEngine, { '@type': 'EngineSpecification', name: '3.0 dísel', fuelType: 'Dísel' })
-assert.equal((rich.offers as { availability: string }).availability, 'https://schema.org/PreOrder')
+assert.equal('availability' in (rich.offers as object), false)
 
 const unspecified = carJsonLd(
   { ...sierraWhite, transmission: 'Ótilgreint', doors: 0, engine: '  ', vin: '' },

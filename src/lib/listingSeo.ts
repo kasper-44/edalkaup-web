@@ -1,4 +1,6 @@
 import { listingCopy } from '@/lib/listingCopy'
+import { vatIncludedPriceSubtitle, withVatFlag, type VatPriceFields } from '@/lib/priceVat'
+import { isInTransit } from '@/lib/transit'
 import { displayExteriorColour } from '@/lib/exteriorColour'
 import { formatIskNumber, formatPrice } from '@/lib/formatIsk'
 import {
@@ -51,8 +53,7 @@ const PLAIN_COLOUR_WORDS = new Set([
   'appelsínugulur',
 ])
 
-export type ListingCar = {
-  id?: string | null
+export type ListingCar = VatPriceFields & {
   year: number
   make: string
   model: string
@@ -66,11 +67,10 @@ export type ListingCar = {
   location_country?: string | null
   price_isk?: number | null
   fuel_type?: string | null
-  body_type?: string | null
   transmission?: string | null
   engine?: string | null
   doors?: number | null
-  /** Live cars on the way to Iceland. Offer availability becomes PreOrder. */
+  /** Transport status is separate from whether a preorder can be placed. */
   in_transit?: boolean | null
   images?: string[] | null
   description_is?: string | null
@@ -131,7 +131,7 @@ export function vehicleTitle(
 export function mileageKm(value: unknown): number | null {
   if (value == null || value === '') return null
   const n = typeof value === 'number' ? value : Number(value)
-  if (!Number.isFinite(n)) return null
+  if (!Number.isFinite(n) || n < 0) return null
   return n
 }
 
@@ -203,13 +203,50 @@ export function listingDocumentTitle(car: ListingCar): string {
   return `${parts.join(', ')} | Til sölu á Íslandi`
 }
 
+/**
+ * Mirror the public price and its exact VAT subtitle. Standalone numbers in
+ * rich results and link cards can lose the "+ VSK" qualification. In that
+ * case keep the qualified text and omit the machine price. Never estimate it.
+ */
+export function listingPreviewPrice(car: ListingCar) {
+  const amount = car.price_isk
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+    return { text: formatPrice(null), standalone: null }
+  }
+  const label = vatIncludedPriceSubtitle(withVatFlag(car))
+  return {
+    text: [formatPrice(amount), label].filter(Boolean).join(' '),
+    standalone: label === '+ VSK' ? null : amount,
+  }
+}
+
+/** Location is a sourcing fact. It cannot prove that an import has arrived. */
+function listingSupply(car: ListingCar): string | null {
+  if (isInTransit(car)) return 'Á leiðinni til Íslands'
+  const country = car.location_country?.trim().toUpperCase()
+  if (country === 'IS') return 'Á Íslandi'
+  if (country === 'US') return 'Í boði frá Bandaríkjunum'
+  if (country === 'CA') return 'Í boði frá Kanada'
+  return isNorthAmericanOrigin(country) ? 'Í boði frá Norður-Ameríku' : null
+}
+
+export function listingSocialPreview(car: ListingCar) {
+  const facts = [
+    listingPreviewPrice(car).text, mileagePhrase(car.mileage_km),
+    listingColourPhrase(car), listingSupply(car),
+  ].filter(Boolean)
+  return {
+    title: listingTitleWithYear(car),
+    description: [...facts, DEALER_NAME, DEALER_PHONE_DISPLAY].join(' · '),
+  }
+}
+
 export function listingMetaDescription(car: ListingCar): string {
-  const detail = [listingColourPhrase(car), mileagePhrase(car.mileage_km), formatPrice(car.price_isk)]
-    .filter(Boolean)
-    .join(', ')
-  const detailSentence = /[.!?]$/.test(detail) ? detail : `${detail}.`
-  const origin = isNorthAmericanOrigin(car.location_country) ? ' Innfluttur frá Norður-Ameríku.' : ''
-  return `${vehicleTitle(car)} til sölu hjá Eðalkaup — ${detailSentence}${origin} Hringdu í ${DEALER_PHONE_DISPLAY}.`
+  const detail = [
+    listingPreviewPrice(car).text, mileagePhrase(car.mileage_km), listingColourPhrase(car),
+  ].filter(Boolean).join(' · ')
+  const supply = listingSupply(car)
+  return `${listingTitleWithYear(car)} til sölu hjá Eðalkaup — ${detail}. ${supply ? supply + '. ' : ''}Hringdu í ${DEALER_PHONE_DISPLAY}.`
 }
 
 export function listingCanonical(slug: string): string {
@@ -259,11 +296,12 @@ export function siteDealerJsonLd() {
 
 export function carJsonLd(car: ListingCar, slug: string) {
   const url = listingCanonical(slug)
+  const { standalone: price } = listingPreviewPrice(car)
   const colour = knownExteriorColour(car)
   const km = mileageKm(car.mileage_km)
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': ['Product', 'Car'],
+    '@type': price === null ? 'Car' : ['Product', 'Car'],
     '@id': `${url}#vehicle`,
     sku: presentText(car.id) || slug,
     name: vehicleTitle(car),
@@ -302,15 +340,12 @@ export function carJsonLd(car: ListingCar, slug: string) {
   }
   if (car.images && car.images.length > 0) jsonLd.image = car.images
 
-  if (car.price_isk != null && car.price_isk > 0) {
+  if (price !== null) {
     jsonLd.offers = {
       '@type': 'Offer',
       url,
-      price: car.price_isk,
+      price,
       priceCurrency: 'ISK',
-      availability: car.in_transit
-        ? 'https://schema.org/PreOrder'
-        : 'https://schema.org/LimitedAvailability',
       seller: listingSeller(),
     }
   }

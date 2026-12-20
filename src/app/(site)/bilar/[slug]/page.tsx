@@ -15,6 +15,8 @@ import {
   listingCanonical,
   listingDocumentTitle,
   listingMetaDescription,
+  listingPreviewPrice,
+  listingSocialPreview,
   vehicleTitle,
 } from '@/lib/listingSeo'
 
@@ -48,6 +50,7 @@ export async function generateMetadata({
   canonicalSlug(slug, car)
   const title = listingDocumentTitle(car)
   const description = listingMetaDescription(car)
+  const social = listingSocialPreview(car)
   const image = car.images?.[0]
   const canonical = listingCanonical(publicCarSlug(car))
   const size = image ? await fetchImageSize(image) : null
@@ -58,15 +61,14 @@ export async function generateMetadata({
     openGraph: {
       locale: 'is_IS',
       siteName: 'Eðalkaup',
-      title,
-      description,
+      ...social,
       url: canonical,
       images: image
         ? [{ url: image, alt: vehicleTitle(car), ...(size ? { width: size.width, height: size.height } : {}) }]
         : undefined,
     },
     alternates: { canonical },
-    twitter: { card: 'summary_large_image', title, description, images: image ? [image] : undefined },
+    twitter: { card: 'summary_large_image', ...social, images: image ? [image] : undefined },
   }
 }
 
@@ -80,7 +82,7 @@ export default async function CarPage({
 
   if (!car) notFound()
   const path = canonicalSlug(slug, car)
-  const price = Number(car.price_isk)
+  const { standalone: price } = listingPreviewPrice(car)
   const publicCar = adaptCar(car)
   const related = relatedCars(publicCar, await getPublicCars())
 
@@ -90,7 +92,7 @@ export default async function CarPage({
   return (
     <div>
       <meta property="og:type" content="product" />
-      {Number.isFinite(price) && price > 0 && (
+      {price !== null && (
         <>
           <meta property="product:price:amount" content={String(price)} />
           <meta property="product:price:currency" content="ISK" />
