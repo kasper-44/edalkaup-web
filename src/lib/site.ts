@@ -32,7 +32,7 @@ export const DEALER_GEO = {
   longitude: -21.9248892,
 } as const
 
-/** Wordmark used in JSON-LD. Matches the gold “E” in the header. */
+/** Wordmark used in JSON-LD. Matches the three strokes in the header. */
 export const DEALER_LOGO_PATH = '/logo.svg'
 
 /** Messenger profile already linked from the site (Messenger button and Volvo pages). */

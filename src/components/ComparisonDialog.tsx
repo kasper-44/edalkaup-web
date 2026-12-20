@@ -1,41 +1,162 @@
 'use client'
-import { useEffect, useRef } from 'react'
-import Image from 'next/image'
+import { useState } from 'react'
+import { useInventoryDialog } from '@/components/useInventoryDialog'
+import InventoryPhoto from '@/components/InventoryPhoto'
 import Link from 'next/link'
-import type { Car } from '@/data/cars'
-import { formatMileage, formatPrice } from '@/data/cars'
+import { type Car, formatMileage, formatPrice } from '@/data/cars'
 import { vehicleTitle } from '@/lib/listingSeo'
-import { fuelLabel } from '@/lib/inventory'
-import { vatIncludedPriceSubtitle } from '@/lib/priceVat'
+import { bodyLabel, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
+import { openInquiryModal } from '@/lib/goToInquiry'
+import { vatIncludedPriceSubtitle, withVatFlag } from '@/lib/priceVat'
+import { expectedArrivalLabel } from '@/lib/transit'
+import InventoryIcon from '@/components/InventoryIcon'
+import ArrowIcon from '@/components/ArrowIcon'
 
-export default function ComparisonDialog({ cars, open, onClose }: { cars: Car[]; open: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (open && !ref.current?.open) ref.current?.showModal()
-    else if (!open && ref.current?.open) ref.current.close()
-  }, [open])
-  const rows: { label: string; value: (car: Car) => string }[] = [
-    { label: 'Verð', value: (car) => formatPrice(car.price) },
-    { label: 'Virðisaukaskattur', value: (car) => car.price > 0 ? vatIncludedPriceSubtitle(car) || 'Ótilgreint' : 'Ótilgreint' },
-    { label: 'Árgerð', value: (car) => String(car.year) },
-    { label: 'Akstur', value: (car) => formatMileage(car.mileage) },
-    { label: 'Eldsneyti', value: (car) => fuelLabel(car.fuelType) },
-    { label: 'Drif', value: (car) => car.drivetrain },
-    { label: 'Gírkassi', value: (car) => car.transmission },
-    { label: 'Tegund', value: (car) => car.bodyType },
-  ]
-  return <dialog ref={ref} onClose={onClose} aria-labelledby="compare-title" className="m-auto w-[min(95vw,70rem)] max-h-[90svh] rounded-2xl bg-white dark:bg-navy-800 p-0 text-gray-900 dark:text-white backdrop:bg-black/60">
-    <div className="sticky top-0 z-10 bg-white dark:bg-navy-800 px-5 py-4 border-b border-black/10 dark:border-white/10 flex justify-between items-center">
-      <h2 id="compare-title" className="text-xl font-bold">Samanburður bíla</h2><button autoFocus onClick={onClose} className="px-4 py-2 rounded-lg border border-black/10 dark:border-white/15">Loka</button>
+const rows: { label: string; value: (car: Car) => string }[] = [
+  { label: 'Árgerð', value: car => String(car.year) },
+  { label: 'Akstur', value: car => formatMileage(car.mileage) },
+  { label: 'Eldsneyti', value: car => fuelLabel(car.fuelType) },
+  { label: 'Drif', value: car => driveLabel(car.drivetrain) || 'Ótilgreint' },
+  { label: 'Fjöldi sæta', value: car => car.seats > 0 ? String(car.seats) : 'Ótilgreint' },
+  { label: 'Gírkassi', value: car => car.transmission },
+  { label: 'Tegund', value: car => bodyLabel(car.bodyType) },
+  { label: 'Litur', value: car => car.exteriorColor || 'Ótilgreint' },
+  { label: 'Staða', value: car => car.status === 'in-transit'
+    ? expectedArrivalLabel(car.expectedArrival) || 'Á leiðinni'
+    : car.availability || 'Til sölu' },
+]
+
+function ShareComparison({ cars }: { cars: Car[] }) {
+  const [copied, setCopied] = useState(false)
+  const [link, setLink] = useState('')
+  async function copyLink() {
+    // Share only public slugs, never the user's saved list or search terms.
+    const url = new URL('/bilar', window.location.origin)
+    url.searchParams.set('compare', cars.map(car => car.slug).join(','))
+    try {
+      await navigator.clipboard.writeText(url.href)
+      setCopied(true)
+    } catch {
+      setLink(url.href)
+    }
+  }
+  return (
+    <div className="min-w-0">
+      <button type="button" onClick={copyLink} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent-dark dark:text-accent">
+        <InventoryIcon name={copied ? 'check' : 'copy'} />
+        <span aria-live="polite">{copied ? 'Tengill afritaður' : 'Afrita tengil'}</span>
+      </button>
+      {link && <input aria-label="Tengill á samanburð" readOnly autoFocus onFocus={e => e.target.select()} value={link} className="block w-full rounded border p-2" />}
     </div>
-    <div className="p-5"><p className="text-sm text-gray-600 dark:text-slate-300 mb-5">Berðu saman allt að þrjá bíla. Athugaðu hvort verð sé með eða án VSK.</p>
-      <div className="overflow-x-auto"><table className="w-full text-sm border-collapse"><caption className="sr-only">Verð og helstu upplýsingar um valda bíla</caption>
-        <thead><tr><th className="min-w-28 text-left p-3">Upplýsingar</th>{cars.map((car) => <th key={car.id} className="min-w-48 max-w-72 p-3 text-left align-top">
-          {car.images[0] && <div className="relative aspect-[16/10] mb-3"><Image src={car.images[0]} alt={vehicleTitle(car)} fill sizes="240px" className="rounded-lg object-cover" /></div>}
-          <Link href={`/bilar/${car.slug}`} className="underline underline-offset-4">{vehicleTitle(car)}</Link>
-        </th>)}</tr></thead>
-        <tbody>{rows.map((row) => <tr key={row.label} className="border-t border-black/10 dark:border-white/10"><th scope="row" className="p-3 text-left font-medium text-gray-600 dark:text-slate-300">{row.label}</th>{cars.map((car) => <td key={car.id} className="p-3">{row.value(car)}</td>)}</tr>)}</tbody>
-      </table></div>
-    </div>
-  </dialog>
+  )
+}
+
+export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: Car[]; includeVat: boolean; onClose: () => void }) {
+  const ref = useInventoryDialog()
+  const [differences, setDifferences] = useState(false)
+  const columns = cars.length === 3 ? 'grid-cols-3 sm:grid-cols-[8rem_repeat(3,minmax(0,1fr))]' : 'grid-cols-2 sm:grid-cols-[8rem_repeat(2,minmax(0,1fr))]'
+  const visibleRows = rows.filter(row => {
+    const values = new Set(cars.map(row.value))
+    if (values.size === 1 && values.has('Ótilgreint')) return false
+    return !differences || values.size > 1
+  })
+
+  function inquire() {
+    const listings = cars.map(car => `${vehicleTitle(car)} (${car.year})\n${window.location.origin}/bilar/${car.slug}`)
+    const message = [
+      'Góðan dag. Ég er að bera saman þessa bíla. Getið þið staðfest framboð, lokaverð með VSK og afhendingartíma fyrir hvern þeirra?',
+      ...listings,
+    ].join('\n\n')
+    onClose()
+    // Release the native dialog and restore the selected cars before opening
+    // the editable form. Nothing is sent until the shopper submits it.
+    window.requestAnimationFrame(() => openInquiryModal({ message, source: 'samanburdur' }))
+  }
+
+  return (
+    <dialog ref={ref} onCancel={onClose} aria-labelledby="compare-title"
+      className="m-auto max-h-[94dvh] w-[min(97vw,62rem)] max-w-full overscroll-contain rounded-2xl bg-white p-0 text-gray-950 backdrop:bg-black/60 dark:bg-navy-800 dark:text-white">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/10 bg-white px-4 py-2 sm:px-6 dark:border-white/10 dark:bg-navy-800">
+        <h2 id="compare-title" className="text-xl font-bold tracking-tight">Samanburður bíla</h2>
+        <button type="button" autoFocus onClick={onClose} className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold">
+          Loka <InventoryIcon name="close" className="size-5" />
+        </button>
+      </div>
+      <div className="px-2 pb-5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 px-1.5 py-1.5">
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={differences} onChange={event => setDifferences(event.target.checked)} className="size-4 accent-accent-dark" />
+            Aðeins mismunur
+          </label>
+          <ShareComparison cars={cars} />
+        </div>
+        <table className="block w-full text-left text-[.8125rem] leading-snug wrap-anywhere sm:text-sm">
+          <caption className="sr-only">Verð og helstu upplýsingar um valda bíla</caption>
+          <thead className="block">
+            <tr className={'grid ' + columns}>
+              <th scope="col" className="sr-only sm:not-sr-only sm:p-2">Bíll</th>
+              {cars.map(car => (
+                <th scope="col" key={car.id} className="min-w-0 p-1 sm:p-2">
+                  <Link href={'/bilar/' + car.slug} className="block font-semibold underline decoration-black/20 underline-offset-2 sm:text-base dark:decoration-white/40">
+                    {car.images[0] && (
+                      <div className="relative mb-2 aspect-[16/10]">
+                        <InventoryPhoto src={car.images[0]} alt="" sizes="(max-width: 640px) 45vw, 260px" className="rounded-md object-cover" />
+                      </div>
+                    )}
+                    {vehicleTitle(car)}
+                  </Link>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="block">
+            <tr className={'grid border-b border-black/10 pb-2 dark:border-white/10 ' + columns}>
+              <th scope="row" className="col-span-full p-1 font-medium text-slate-600 sm:col-span-1 sm:p-2 dark:text-slate-300">Auglýst verð</th>
+              {cars.map(car => {
+                const vat = car.price > 0 ? vatIncludedPriceSubtitle(withVatFlag(car)) : null
+                return (
+                  <td key={car.id} className="min-w-0 px-1 font-bold tabular-nums sm:p-2 sm:text-base">
+                    {formatPrice(car.price)}
+                    {vat && <span className="block text-sm font-medium">{vat}</span>}
+                  </td>
+                )
+              })}
+            </tr>
+            {includeVat && cars.some(car => estimatedVatTotal(car) !== null) && (
+              <tr className={'grid border-b border-black/10 py-1.5 dark:border-white/10 ' + columns}>
+                <th scope="row" className="col-span-full px-1 pb-1 font-medium sm:col-span-1 sm:p-2">Áætlað með 24% VSK</th>
+                {cars.map(car => (
+                  <td key={car.id} className="px-1 font-bold tabular-nums sm:p-2">{formatPrice(estimatedVatTotal(car), '—')}</td>
+                ))}
+              </tr>
+            )}
+            {visibleRows.map(row => (
+              <tr key={row.label} className={'grid border-b border-black/10 py-1.5 dark:border-white/10 ' + columns}>
+                <th scope="row" className="col-span-full px-1 pb-1 font-medium text-slate-600 sm:col-span-1 sm:p-2 dark:text-slate-300">{row.label}</th>
+                {cars.map(car => <td key={car.id} className="px-1 font-medium sm:p-2">{row.value(car)}</td>)}
+              </tr>
+            ))}
+            <tr className={'grid pt-2 ' + columns}>
+              <th scope="row" className="sr-only sm:not-sr-only sm:p-2">Auglýsing</th>
+              {cars.map(car => (
+                <td key={car.id} className="px-1 sm:px-2">
+                  <Link href={'/bilar/' + car.slug} aria-label={'Skoða bíl: ' + vehicleTitle(car)} className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent-dark dark:text-accent">
+                    Skoða bíl <ArrowIcon direction="right" />
+                  </Link>
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-2 px-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          VSK bætist við þar sem stendur <span className="whitespace-nowrap">„+ VSK“.</span> Staðfestu endanlegt verð og framboð hjá Eðalkaup.
+        </p>
+      </div>
+      <div className="sticky bottom-0 border-t border-black/10 bg-white px-4 py-2 text-center dark:border-white/10 dark:bg-navy-800">
+        <button type="button" onClick={inquire} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-navy-900 hover:bg-accent-light sm:w-auto">
+          Spyrja um þessa bíla <ArrowIcon direction="right" />
+        </button>
+      </div>
+    </dialog>
+  )
 }

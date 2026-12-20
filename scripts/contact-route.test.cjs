@@ -2,10 +2,10 @@ const assert = require('node:assert/strict')
 const Module = require('node:module')
 let delivery = { data: null, error: { name: 'provider_failure' } }
 let calls = 0
-let sent
+let sent, sentOptions
 const load = Module._load
 Module._load = function(name, ...args) {
-  if (name === 'resend') return { Resend: class { constructor() { this.emails = { send: async (payload) => { calls++; sent = payload; return delivery } } } } }
+  if (name === 'resend') return { Resend: class { constructor() { this.emails = { send: async (payload, options) => { calls++; sent = payload; sentOptions = options; return delivery } } } } }
   return load.call(this, name, ...args)
 }
 process.env.RESEND_API_KEY = 'local-mocked-test-key'
@@ -33,12 +33,23 @@ const request = (body) => new Request('http://localhost/api/contact', { method:'
   assert.equal(sent.html.includes('Test &amp; question'), true)
   assert.equal(sent.html.includes('customer@example.com'), true)
   delivery = { data:{id:'fake'}, error:null }
+  const uniqueId = '993c65d3-5288-4fcd-a310-c87dbbf381a2'
+  const compare = request({ name:'Test', email:'shopper@example.com', message:'Mocked comparison', source:'samanburdur' })
+  compare.headers.set('Idempotency-Key', uniqueId)
+  assert.equal((await POST(compare)).status, 200)
+  assert.deepEqual(sentOptions, { idempotencyKey: 'public-contact/' + uniqueId })
+  assert.match(sent.subject, /samanburður bíla/)
+  const alternative = request({ name:'Test', email:'shopper@example.com', message:'Mocked alternatives', source:'eldri_auglysing' })
+  alternative.headers.set('Idempotency-Key', 'not-an-id')
+  assert.equal((await POST(alternative)).status, 200)
+  assert.equal(sentOptions, undefined)
+  assert.match(sent.subject, /eldri auglýsing/)
   const accepted = await POST(request({ name:'Test', email:'customer@example.com', message:'Mocked only' }))
   assert.equal(accepted.status, 200)
   assert.equal((await accepted.json()).ok, true)
   assert.equal(sent.replyTo, 'customer@example.com')
   assert.equal(sent.to, 'sigurdur@edalkaup.is')
-  assert.equal(calls, 2)
+  assert.equal(calls, 4)
   const base = { name:'Kaupandi', email:'test@example.com', message:'Skoða tilboð\nA & B <próf>' }
   for (const [source, label] of [['edaldekk','Eðaldekk'], ['edalpartar','Eðalpartar']]) {
     const quote = await POST(request({ ...base, source, car:'Untrusted extra', carUrl:'https://www.edalkaup.is/extra' }))
@@ -54,7 +65,7 @@ const request = (body) => new Request('http://localhost/api/contact', { method:'
   assert.equal(invalidHeader.status, 400)
   const overLimit = await POST(request({ ...base, message: 'x'.repeat(4001) }))
   assert.equal(overLimit.status, 400)
-  assert.equal(calls,4)
+  assert.equal(calls, 6)
   delivery = { data:null, error:null }
   const unconfirmed = await POST(request(base))
   assert.equal(unconfirmed.status, 502)

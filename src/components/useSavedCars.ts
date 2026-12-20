@@ -2,26 +2,49 @@
 import { useEffect, useState } from 'react'
 
 const KEY = 'edalkaup:saved-cars:v1'
+const CHANGE = 'edalkaup:saved-cars'
+let memory: string[] | undefined
+
+function readSaved(): string[] {
+  if (memory) return memory
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(KEY) || '[]')
+    if (Array.isArray(value)) return [...new Set(value.filter((id): id is string => typeof id === 'string'))].slice(-100)
+  } catch {
+    // A disabled or malformed store must not block browsing or comparison.
+  }
+  return []
+}
+
 export function useSavedCars() {
   const [saved, setSaved] = useState<string[]>([])
   const [ready, setReady] = useState(false)
+  const [persistent, setPersistent] = useState(true)
   useEffect(() => {
     const read = () => {
-      try {
-        const value: unknown = JSON.parse(localStorage.getItem(KEY) || '[]')
-        setSaved(Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string').slice(0, 100) : [])
-      } catch { setSaved([]) }
+      setSaved(readSaved())
+      setPersistent(!memory)
       setReady(true)
     }
     read()
     window.addEventListener('storage', read)
-    window.addEventListener('edalkaup:saved-cars', read)
-    return () => { window.removeEventListener('storage', read); window.removeEventListener('edalkaup:saved-cars', read) }
+    window.addEventListener(CHANGE, read)
+    return () => {
+      window.removeEventListener('storage', read)
+      window.removeEventListener(CHANGE, read)
+    }
   }, [])
   const toggle = (id: string) => {
-    const next = saved.includes(id) ? saved.filter((value) => value !== id) : [...saved, id].slice(-100)
-    setSaved(next)
-    try { localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new Event('edalkaup:saved-cars')) } catch { /* Still works for this session when storage is unavailable. */ }
+    const current = readSaved()
+    const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id].slice(-100)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next))
+      memory = undefined
+    } catch {
+      // Preserve the selection across client-side page changes even without storage.
+      memory = next
+    }
+    window.dispatchEvent(new Event(CHANGE))
   }
-  return { saved, ready, toggle }
+  return { saved, ready, toggle, persistent }
 }

@@ -19,6 +19,7 @@ interface ContactFormProps {
   reserveCorner?: boolean
   draft?: { value: string; change: (message: string) => void }
   onAccepted?: () => void
+  electric?: boolean
 }
 
 // Until the JSON handler is attached a native form submission cannot send a request.
@@ -45,7 +46,7 @@ type MarketingWindow = Window & {
 }
 
 export default function ContactForm({
-  carTitle, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
+  carTitle, carUrl, carVin, electric = false, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
 }: ContactFormProps) {
   const formId = useId()
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer)
@@ -58,6 +59,7 @@ export default function ContactForm({
   const quote = isQuoteBrand(source) ? quoteBrands[source] : null
   const started = useRef(false)
   const pending = useRef(false)
+  const attempt = useRef<{ body: string; id: string } | null>(null)
   const compact = variant === 'compact'
   const title = heading || (carTitle ? 'Spyrja um bílinn' : 'Sendu okkur fyrirspurn')
   const nameId = headingId || formId + '-title'
@@ -85,20 +87,29 @@ export default function ContactForm({
     const controller = new AbortController()
     const timer = window.setTimeout(() => controller.abort(), 25000)
     try {
+      const body = JSON.stringify({
+        name: formData.get('name'),
+        email: formData.get('email') || '',
+        phone: formData.get('phone') || '',
+        message: formData.get('message'),
+        car: inquiryCar,
+        carUrl: carUrl || '',
+        carVin: carVin || '',
+        source: source || '',
+      })
+      // If the server accepted a message and connectivity failed before its
+      // reply, let the mail provider recognise a retry of that same message.
+      // The key contains no form fields and lives only for this open form.
+      if (attempt.current?.body !== body) {
+        attempt.current = { body, id: window.crypto?.randomUUID?.() || '' }
+      }
+      const headers = new Headers({ 'Content-Type': 'application/json' })
+      if (attempt.current.id) headers.set('Idempotency-Key', attempt.current.id)
       const res = await fetch('/api/contact', {
         method: 'POST',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: formData.get('name'),
-          email: formData.get('email') || '',
-          phone: formData.get('phone') || '',
-          message: formData.get('message'),
-          car: inquiryCar,
-          carUrl: carUrl || '',
-          carVin: carVin || '',
-          source: source || '',
-        }),
+        headers,
+        body,
       })
       const data: unknown = await res.json()
       if (!res.ok || !inquiryAccepted(data)) {
@@ -108,6 +119,7 @@ export default function ContactForm({
         trackInquiry('inquiry_error', source)
         return
       }
+      attempt.current = null
       setSubmitted(true)
       onAccepted?.()
       setMessage('')
@@ -179,7 +191,7 @@ export default function ContactForm({
           <div role="group" aria-label="Veldu spurningar" className="mb-3">
             <p className="mb-2 text-sm text-gray-600 dark:text-slate-300">Veldu spurningu eða skrifaðu þína eigin.</p>
             <div className="flex flex-wrap gap-1.5">
-              {vehicleQuestions.map(({ label, text }) => {
+              {vehicleQuestions.filter(item => electric || item.label !== 'Rafhlaða').map(({ label, text }) => {
                 const selected = message.split('\n').includes(text)
                 const next = toggleQuestion(message, text)
                 return (
@@ -196,7 +208,7 @@ export default function ContactForm({
             </div>
           </div>
         )}
-        <textarea id={formId + '-message'} name="message" maxLength={maxMessageLength} rows={quote ? 7 : compact ? 2 : 4} required
+        <textarea id={formId + '-message'} name="message" maxLength={maxMessageLength} rows={quote || source === 'samanburdur' ? 7 : compact ? 3 : 4} required
           value={message}
           onChange={e => setMessage(e.currentTarget.value)}
           ref={node => { if (node && node.validity.customError) validate(node) }}

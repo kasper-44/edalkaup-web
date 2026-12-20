@@ -1,96 +1,345 @@
 'use client'
-import { useState, useMemo, useEffect, useLayoutEffect } from 'react'
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import type { Car } from '@/data/cars'
 import ArrowIcon from '@/components/ArrowIcon'
 import CarCard from '@/components/CarCard'
-import FilterSidebar from '@/components/FilterSidebar'
+import FilterSidebar, { MobileFilters, NumberInput } from '@/components/FilterSidebar'
 import ComparisonDialog from '@/components/ComparisonDialog'
+import InventoryIcon from '@/components/InventoryIcon'
 import { useSavedCars } from '@/components/useSavedCars'
-import { EMPTY_FILTERS, filterCars, sortCars, fuelLabel, parseInventoryFilters, SORTS, INVENTORY_CATEGORIES, activeInventoryFilters } from '@/lib/inventory'
-import type { InventoryFilters, InventorySort } from '@/lib/inventory'
+import {
+  EMPTY_FILTERS, filterCars, sortCars, carCount, INVENTORY_CATEGORIES,
+  activeInventoryFilters, type InventoryFilters, type InventorySort,
+} from '@/lib/inventory'
+import {
+  changeFilter, inventoryQuery, readInventoryState, recoveryFilters, type InventoryState,
+} from '@/lib/inventoryControls'
 import { vehicleTitle } from '@/lib/listingSeo'
+import { formatIskNumber } from '@/lib/formatIsk'
 
-export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initialSort = 'newest', title = 'Bílar til sölu', intro = 'Skoðaðu úrvalið okkar og finndu bíl sem hentar þér.' }: { cars: Car[]; initialFilters?: InventoryFilters; initialSort?: InventorySort; title?: string; intro?: string }) {
-  const pathname = usePathname()
-  const [filters, setFilters] = useState(initialFilters)
-  const [urlReady, setUrlReady] = useState(false)
-  const [sort, setSort] = useState<InventorySort>(initialSort)
-  const [showFilters, setShowFilters] = useState(false)
-  const [savedOnly, setSavedOnly] = useState(false)
-  const [selected, setSelected] = useState<string[]>([])
-  const [compareOpen, setCompareOpen] = useState(false)
-  const { saved, ready, toggle } = useSavedCars()
-  const makes = useMemo(() => [...new Set(cars.map((car) => car.make))].sort(), [cars])
-  const bodyTypes = useMemo(() => [...new Set(cars.map((car) => car.bodyType))].sort(), [cars])
-  const fuels = useMemo(() => [...new Set(cars.map((car) => fuelLabel(car.fuelType)))].sort(), [cars])
-  const results = useMemo(() => sortCars(filterCars(cars, filters).filter((car) => !savedOnly || saved.includes(car.id)), sort), [cars, filters, sort, savedOnly, saved])
-  const comparedCars = cars.filter((car) => selected.includes(car.id))
-  const savedCount = cars.filter((car) => saved.includes(car.id)).length
-  const change = (key: keyof InventoryFilters, value: string) => setFilters((prev) => ({ ...prev, [key]: value }))
-  const activeFilters = activeInventoryFilters(filters)
-  const reset = () => { setFilters({ ...EMPTY_FILTERS }); setSavedOnly(false); setSort('newest') }
+interface Props {
+  cars: Car[]
+  initialFilters?: InventoryFilters
+  initialSort?: InventorySort
+  title?: string
+  intro?: string
+}
 
-  useEffect(() => {
-    if (!urlReady) return
-    const timer = window.setTimeout(() => {
-      const params = new URLSearchParams()
-      for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
-      if (sort !== 'newest') params.set('sort', sort)
-      const query = params.toString()
-      window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
-    }, 250)
-    return () => window.clearTimeout(timer)
-  }, [filters, sort, urlReady])
-  useLayoutEffect(() => {
-    const onBack = () => {
-      const params = Object.fromEntries(new URLSearchParams(window.location.search))
-      setFilters(parseInventoryFilters(params))
-      setSort(SORTS.includes(params.sort as InventorySort) ? params.sort as InventorySort : 'newest')
-    }
-    // The prerendered grid is the unfiltered list. Apply the URL before paint,
-    // including after browser Back onto a cached page.
-    onBack()
-    setUrlReady(true)
-    window.addEventListener('popstate', onBack)
-    return () => window.removeEventListener('popstate', onBack)
-  }, [])
+// A navigation to ?saved=1 can stay on the same Next route. Subscribe inside a
+// small Suspense boundary so the entire initial inventory is still prerendered.
+function LocationSync({ onRead }: { onRead: () => void }) {
+  const params = useSearchParams()
+  useLayoutEffect(onRead, [params, onRead])
+  return null
+}
 
-  // The first card is the mobile LCP photo. Priority on the next two preloads
-  // below-the-fold images and competes with that photo.
-  return <div className="site-offset bg-gray-50 dark:bg-navy-900">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-32">
-      <div className="mb-8"><p className="text-accent-dark dark:text-accent text-xs font-bold uppercase tracking-[0.2em] mb-3">Eðalkaup · Bílar til sölu</p><h1 className="display-headline display-headline-lg text-gray-900 dark:text-white">{title}</h1><p className="text-gray-600 dark:text-slate-300 mt-4 max-w-3xl leading-relaxed">{intro}</p></div>
-      <nav aria-label="Bílaflokkar" className="flex flex-wrap gap-2 mb-7">
-        <Link href="/bilar" onClick={reset} aria-current={pathname === '/bilar' ? 'page' : undefined} className="inventory-chip aria-[current=page]:border-accent-dark aria-[current=page]:bg-accent/10">Allir bílar</Link>
-        {INVENTORY_CATEGORIES.map((category) => <Link key={category.slug} href={`/bilar/flokkur/${category.slug}`} onClick={reset} aria-current={pathname === `/bilar/flokkur/${category.slug}` ? 'page' : undefined} className="inventory-chip aria-[current=page]:border-accent-dark aria-[current=page]:bg-accent/10">{category.short}</Link>)}
-      </nav>
-      <div className="flex flex-col sm:flex-row gap-3 mb-7">
-        <div className="flex-1"><label htmlFor="inventory-search" className="sr-only">Leita að bíl</label><input id="inventory-search" maxLength={100} type="search" value={filters.q} onChange={(e) => change('q', e.target.value)} placeholder="Leita eftir framleiðanda, gerð eða árgerð…" className="w-full bg-white dark:bg-navy-800 border border-black/15 dark:border-white/15 rounded-xl px-4 py-3.5 text-base" /></div>
-        <button aria-pressed={savedOnly} onClick={() => setSavedOnly(!savedOnly)} className="px-5 py-3 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-navy-800 font-medium">{savedOnly ? 'Sýna alla bíla' : `Vistaðir bílar (${ready ? savedCount : 0})`}</button>
-        <button aria-expanded={showFilters} aria-controls="inventory-filters" onClick={() => setShowFilters(!showFilters)} className="lg:hidden px-5 py-3 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-navy-800 font-medium">{showFilters ? 'Fela síur' : 'Sýna síur'}</button>
-      </div>
-      {activeFilters.length > 0 && <div aria-label="Virkar síur" className="flex flex-wrap items-center gap-2 mb-6">
-        {activeFilters.map(({ key, label }) => <button key={key} type="button" onClick={() => change(key, '')} aria-label={`Fjarlægja síu: ${label}`} className="inline-flex items-center gap-2 rounded-full border border-accent-dark/30 dark:border-accent/40 bg-accent/10 px-3 py-2 text-sm">{label}<span aria-hidden="true">×</span></button>)}
-        <button type="button" onClick={reset} className="px-3 py-2 text-sm font-semibold underline underline-offset-4">Hreinsa síur</button>
-      </div>}
-      <div className="flex flex-col lg:flex-row gap-8">
-        <div id="inventory-filters" className={`lg:w-64 shrink-0 ${showFilters ? 'block' : 'hidden lg:block'}`}><FilterSidebar filters={filters} onFilterChange={change} onReset={reset} makes={makes} bodyTypes={bodyTypes} fuels={fuels} /></div>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><p role="status" className="text-sm text-gray-600 dark:text-slate-300">Bílar: {results.length}{savedOnly ? ' · Vistaðir' : ''}</p>
-            <select aria-label="Raða bílum" value={sort} onChange={(e) => setSort(e.target.value as InventorySort)} className="rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-navy-800 px-3 py-2.5 text-sm"><option value="newest">Nýjast fyrst</option><option value="price-low">Lægsta verð fyrst</option><option value="price-high">Hæsta verð fyrst</option><option value="year">Nýjasta árgerð fyrst</option><option value="mileage">Minnsti akstur fyrst</option></select>
-          </div>
-          {savedOnly && <p className="text-sm text-gray-600 dark:text-slate-300 mb-5">Vistaðir bílar eru geymdir í þessum vafra. Hér sjást aðeins bílar sem eru enn til sölu.</p>}
-          {results.length ? <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">{results.map((car, index) => <CarCard key={car.id} car={car} priority={index === 0} actions={<>
-            <button aria-pressed={saved.includes(car.id)} aria-label={`${saved.includes(car.id) ? 'Fjarlægja úr vistuðum' : 'Vista'}: ${vehicleTitle(car)}`} onClick={() => toggle(car.id)} className="flex-1 text-sm px-3 py-3 hover:bg-accent/10">{saved.includes(car.id) ? '♥ Vistaður' : '♡ Vista'}</button>
-            <button aria-pressed={selected.includes(car.id)} disabled={!selected.includes(car.id) && selected.length >= 3} aria-label={`Bera saman: ${vehicleTitle(car)}`} onClick={() => setSelected((prev) => prev.includes(car.id) ? prev.filter((id) => id !== car.id) : [...prev, car.id].slice(0, 3))} className="flex-1 text-sm px-3 py-3 border-l border-black/10 dark:border-white/10 hover:bg-accent/10 disabled:opacity-40">{selected.includes(car.id) ? '✓ Valinn' : 'Bera saman'}</button>
-          </>} />)}</div> : <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-navy-800 p-8 sm:p-12 text-center"><h2 className="text-xl font-bold mb-3">{savedOnly ? 'Engir vistaðir bílar fundust' : 'Engir bílar passa við leitina'}</h2><p className="text-gray-600 dark:text-slate-300 mb-6">{savedOnly ? 'Vistaðu bíla með hjartatákninu. Ef þú hefur þegar vistað bíla, prófaðu að hreinsa síurnar.' : 'Prófaðu að fjarlægja síur eða breyta leitarorðinu. Hér birtast aðeins bílar sem við auglýsum núna.'}</p><div className="flex flex-wrap justify-center gap-3"><button onClick={reset} className="px-5 py-3 rounded-xl bg-accent text-navy-900 font-semibold">Hreinsa síur</button><Link href="/hafa-samband" className="px-5 py-3 border border-black/15 dark:border-white/15 rounded-xl">Spyrja um framboð</Link></div></div>}
-          <div className="mt-10 rounded-2xl border border-black/10 dark:border-white/10 p-6"><h2 className="font-bold text-lg">Spurning um framboð?</h2><p className="text-gray-600 dark:text-slate-300 mt-2 mb-4">Hafðu samband um auglýstan bíl til að staðfesta framboð og bóka skoðun.</p><Link href="/hafa-samband" className="inline-flex items-center gap-1 text-accent-dark dark:text-accent font-semibold underline underline-offset-4">Hafa samband <ArrowIcon direction="right" /></Link></div>
+function EmptyResults({ cars, filters, savedOnly, scoped, onChange, showAll }: {
+  cars: Car[]
+  filters: InventoryFilters
+  savedOnly: boolean
+  scoped: boolean
+  onChange: (filters: InventoryFilters) => void
+  showAll: () => void
+}) {
+  const recoveries = recoveryFilters(cars, filters)
+  return (
+    <div className="rounded-xl border border-black/10 bg-white px-5 py-8 text-center sm:p-10 dark:border-white/10 dark:bg-navy-800">
+      <h2 className="text-xl font-bold">{savedOnly ? 'Engir vistaðir bílar fundust' : 'Engir bílar passa við leitina'}</h2>
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        {!cars.length
+          ? savedOnly ? 'Veldu hjartað á bíl sem þér líst á til að vista hann hér.' : 'Engir bílar eru auglýstir hér í augnablikinu. Hafðu samband til að spyrja um framboð.'
+          : recoveries.length ? 'Prófaðu að sleppa einni síu og halda hinum.' : 'Prófaðu að breyta leitarorðinu eða hreinsa síurnar.'}
+      </p>
+      {recoveries.length > 0 && (
+        <div className="mt-4 flex flex-col items-center gap-2">
+          {recoveries.map(({ key, label, count }) => (
+            <button key={key} type="button" onClick={() => onChange(changeFilter(filters, key, ''))}
+              className="max-w-full rounded-lg bg-accent/15 px-4 py-3 text-sm font-medium wrap-anywhere hover:bg-accent/25">
+              Sleppa „{label}“ · <strong>{carCount(count)}</strong>
+            </button>
+          ))}
         </div>
+      )}
+      <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm font-semibold">
+        {cars.length > 0 && <button type="button" onClick={() => onChange(EMPTY_FILTERS)} className="rounded-lg bg-accent px-4 py-3 text-navy-900">Hreinsa síur</button>}
+        {scoped
+          ? <Link href="/bilar" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Allir bílar</Link>
+          : savedOnly && <button type="button" onClick={showAll} className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Sýna alla bíla</button>}
+        <Link href="/hafa-samband" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Spyrja um framboð</Link>
       </div>
-      {comparedCars.length > 0 && <div className="fixed bottom-24 lg:bottom-5 left-4 right-4 lg:left-auto z-30 flex flex-wrap gap-3 items-center justify-center bg-navy-900 text-white border border-white/20 rounded-xl shadow-xl px-5 py-3"><p role="status" className="text-sm">{comparedCars.length}/3 bílar valdir</p><button disabled={comparedCars.length < 2} onClick={() => setCompareOpen(true)} className="bg-accent text-navy-900 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">Samanburður</button><button onClick={() => setSelected([])} className="text-sm underline">Hreinsa</button></div>}
-      <ComparisonDialog cars={comparedCars} open={compareOpen} onClose={() => setCompareOpen(false)} />
     </div>
-  </div>
+  )
+}
+
+function CompareTray({ cars, onRemove, onClear, onCompare }: {
+  cars: Car[]
+  onRemove: (slug: string) => void
+  onClear: () => void
+  onCompare: () => void
+}) {
+  return (
+    <div className="fixed inset-x-2 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center justify-center gap-2 rounded-xl border border-white/15 bg-navy-900 p-2 text-sm text-white shadow-xl sm:gap-4 sm:px-4 lg:bottom-5">
+      <div className="flex items-center gap-1">
+        {cars.map(car => (
+          <button type="button" key={car.id} onClick={() => onRemove(car.slug)}
+            title={vehicleTitle(car)} aria-label={'Fjarlægja úr samanburði: ' + vehicleTitle(car)}
+            className="relative flex size-10 items-center justify-center rounded-md bg-navy-600 min-[360px]:size-11 sm:w-16">
+            {car.images[0] && <Image src={car.images[0]} alt="" fill sizes="64px" className="rounded-md object-cover" />}
+            <span className="absolute top-0 right-0 rounded-full bg-black/75 p-0.5"><InventoryIcon name="close" className="size-4" /></span>
+          </button>
+        ))}
+      </div>
+      <p role="status" className="whitespace-nowrap text-xs sm:text-sm">{cars.length}/3<span className="sr-only sm:not-sr-only"> valdir</span></p>
+      {cars.length < 2
+        ? <span className="text-center text-xs font-medium sm:text-sm">Veldu annan bíl til samanburðar</span>
+        : <button type="button" onClick={onCompare} className="min-h-11 rounded-lg bg-accent px-2 py-2 text-xs font-bold text-navy-900 sm:px-4 sm:text-sm">Samanburður</button>}
+      <button type="button" aria-label="Hreinsa samanburð" onClick={onClear} className="flex size-11 shrink-0 items-center justify-center sm:w-auto sm:underline">
+        <span className="hidden sm:inline">Hreinsa</span><InventoryIcon name="close" className="size-5 sm:hidden" />
+      </button>
+    </div>
+  )
+}
+
+const actionClass = 'flex min-h-11 flex-1 items-center justify-center gap-2 px-2 py-2.5 text-sm font-medium transition-colors hover:bg-accent/10 aria-pressed:bg-accent/15 aria-pressed:text-accent-dark disabled:opacity-45 dark:aria-pressed:text-accent'
+const categoryClass = 'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 text-sm font-medium hover:border-accent-dark aria-[current=page]:border-accent-dark aria-[current=page]:bg-accent/15 dark:border-white/20 dark:bg-navy-800 dark:aria-[current=page]:border-accent'
+const quickClass = 'min-h-11 lg:min-h-[3.25rem] rounded-lg border border-black/15 bg-white px-2 text-sm font-semibold hover:border-accent-dark aria-pressed:border-accent-dark aria-pressed:bg-accent/15 dark:border-white/20 dark:bg-navy-800 dark:aria-pressed:border-accent'
+
+function QuickFilters({ filters, onChange }: { filters: InventoryFilters; onChange: (filters: InventoryFilters) => void }) {
+  const sevenPlus = filters.minSeats === '7' && !filters.exactSeats
+  return (
+    <div role="group" aria-label="Flýtisíur" className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 lg:flex">
+      <NumberInput name="Hámarksverð (kr.)" value={filters.maxPrice} list="price-suggestions" placeholder="Hámarksverð"
+        className={quickClass + ' min-w-0 placeholder:text-current lg:w-44'}
+        onChange={value => onChange({ ...filters, maxPrice: value })} />
+      <datalist id="price-suggestions">
+        {[3000000, 5000000, 7500000, 8000000, 10000000, 12500000, 15000000, 20000000, 25000000]
+          .map(price => <option key={price} value={formatIskNumber(price)} />)}
+      </datalist>
+      <button type="button" aria-pressed={filters.drivetrain === '4x4'} className={quickClass + ' min-w-14 min-[360px]:min-w-16'}
+        onClick={() => onChange({ ...filters, drivetrain: filters.drivetrain === '4x4' ? '' : '4x4' })}>4×4</button>
+      <button type="button" aria-pressed={sevenPlus} className={quickClass + ' min-w-18 min-[360px]:min-w-20'}
+        onClick={() => onChange({ ...filters, minSeats: sevenPlus ? '' : '7', exactSeats: '' })}>7+ sæti</button>
+    </div>
+  )
+}
+
+export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initialSort = 'newest', title = 'Bílar til sölu', intro }: Props) {
+  const pathname = usePathname()
+  const scoped = pathname !== '/bilar'
+  const [state, setState] = useState<InventoryState>({
+    filters: initialFilters, sort: initialSort, savedOnly: false, selected: [], compareOpen: false,
+  })
+  const { filters, sort, savedOnly, selected, compareOpen } = state
+  const [showFilters, setShowFilters] = useState(false)
+  const [compact, setCompact] = useState<boolean | 'mobile'>('mobile')
+  const { saved, ready, toggle, persistent } = useSavedCars()
+  const resultsHeading = useRef<HTMLHeadingElement>(null)
+  const savedCars = useMemo(() => cars.filter(car => saved.includes(car.id)), [cars, saved])
+  const pool = savedOnly ? savedCars : cars
+  const includeVat = filters.includeVat === '1'
+  const results = useMemo(() => sortCars(filterCars(pool, filters), sort, includeVat), [pool, filters, sort, includeVat])
+  const comparedCars = selected.flatMap(slug => cars.filter(car => car.slug === slug))
+  const active = activeInventoryFilters(filters)
+  // The three shortcuts already show their current value and can be reset
+  // in place. Repeating them as chips would push the first price off screen.
+  const details = active.filter(({ key }) => key !== 'maxPrice'
+    && !(key === 'drivetrain' && filters.drivetrain === '4x4')
+    && !(key === 'minSeats' && filters.minSeats === '7' && !filters.exactSeats))
+  const currentUrl = useRef<{ query: string; cars: Car[] } | null>(null)
+  const readLocation = useCallback(() => {
+    const query = window.location.search
+    if (currentUrl.current?.query === query && currentUrl.current.cars === cars) return
+    currentUrl.current = { query, cars }
+    setState(readInventoryState(query, cars))
+  }, [cars])
+
+  useLayoutEffect(() => {
+    readLocation()
+    window.addEventListener('popstate', readLocation)
+    return () => window.removeEventListener('popstate', readLocation)
+  }, [readLocation])
+
+  function update(patch: Partial<InventoryState>) {
+    const next = { ...state, ...patch }
+    setState(next)
+    // Commit before a shopper clicks through so Back restores even the last keystroke.
+    const query = inventoryQuery(window.location.search, next)
+    currentUrl.current = { query, cars }
+    if (query !== window.location.search) {
+      window.history.replaceState(null, '', window.location.pathname + query + window.location.hash)
+    }
+  }
+  function change(filters: InventoryFilters) { update({ filters }) }
+  function reset() { update({ filters: EMPTY_FILTERS, savedOnly: false, sort: 'newest' }) }
+  function compare(slug: string) {
+    update({ selected: selected.includes(slug) ? selected.filter(item => item !== slug) : [...selected, slug].slice(0, 3) })
+  }
+  function applyFilters(next: InventoryFilters) {
+    setShowFilters(false)
+    change(next)
+    window.requestAnimationFrame(() => {
+      resultsHeading.current?.focus({ preventScroll: true })
+      resultsHeading.current?.scrollIntoView({ block: 'start' })
+    })
+  }
+
+  return (
+    <div className="site-offset min-h-screen bg-gray-50 dark:bg-navy-900">
+      <Suspense fallback={null}><LocationSync onRead={readLocation} /></Suspense>
+      <div className="mx-auto max-w-7xl px-4 pt-3 pb-40 sm:px-6 sm:pt-7 lg:px-8 lg:pb-24">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+          <h1 className="display-headline display-headline-lg wrap-anywhere text-gray-950 dark:text-white">{title}</h1>
+          <button type="button" onClick={() => update({ savedOnly: !savedOnly })} aria-pressed={savedOnly}
+            aria-label={savedOnly ? 'Sýna alla bíla' : 'Vistaðir bílar (' + savedCars.length + ')'}
+            className={'flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-accent/10 aria-pressed:bg-accent/15 ' + (!savedOnly && !savedCars.length ? 'min-[375px]:hidden lg:flex' : '')}>
+            <InventoryIcon name="heart" filled={savedOnly || savedCars.length > 0} className="size-5 text-accent-dark dark:text-accent" />
+            {savedOnly ? 'Allir' : <span className="hidden min-[360px]:inline">Vistaðir</span>} {!savedOnly && <span>{savedCars.length}</span>}
+          </button>
+        </div>
+        {intro && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">{intro}</p>}
+
+        <nav aria-label="Bílaflokkar" className="-mx-4 mt-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mt-4 lg:flex-wrap">
+          <Link href="/bilar" onClick={() => { if (!scoped) reset() }} aria-current={!scoped && !savedOnly ? 'page' : undefined} className={categoryClass}>Allir bílar</Link>
+          {INVENTORY_CATEGORIES.map(category => {
+            const href = '/bilar/flokkur/' + category.slug
+            const count = !scoped ? cars.filter(category.matches).length : null
+            if (count === 0) return null
+            return (
+              <Link key={category.slug} href={href} aria-current={pathname === href ? 'page' : undefined} className={categoryClass}>
+                {category.short}
+                {count !== null && <span className="text-xs text-slate-500 dark:text-slate-300">{count}</span>}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="contents lg:mt-2 lg:mb-2 lg:flex lg:items-center lg:gap-3">
+          <div className="sticky top-[var(--site-header-offset)] z-20 -mx-4 flex gap-2 bg-gray-50 px-4 py-2 lg:static lg:mx-0 lg:flex-1 lg:px-0 dark:bg-navy-900">
+            <div className="relative min-w-0 flex-1">
+              <label htmlFor="inventory-search" className="sr-only">Leita að bíl</label>
+              <InventoryIcon name="search" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-300" />
+              <input id="inventory-search" maxLength={100} type="search" autoComplete="off" enterKeyHint="search"
+                value={filters.q} onChange={event => change({ ...filters, q: event.target.value })}
+                onKeyDown={event => { if (event.key === 'Enter') applyFilters(filters) }}
+                placeholder="Leita að bíl" aria-description="Leitaðu eftir framleiðanda, gerð eða árgerð. Til dæmis Volvo 4x4."
+                className="h-12 w-full min-w-0 rounded-xl border border-black/15 bg-white pr-3 pl-10 text-base shadow-xs lg:h-[3.25rem] dark:border-white/15 dark:bg-navy-800" />
+            </div>
+            <button type="button" aria-haspopup="dialog" aria-expanded={showFilters} onClick={() => setShowFilters(true)}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 text-sm font-semibold text-white lg:hidden dark:bg-accent dark:text-navy-900">
+              <InventoryIcon name="filter" /> Síur{active.length > 0 ? ' (' + active.length + ')' : ''}
+            </button>
+          </div>
+          <div className="mb-1 lg:mb-0"><QuickFilters filters={filters} onChange={change} /></div>
+        </div>
+
+        {!includeVat && (filters.maxPrice || filters.minPrice || sort.startsWith('price-')) && (
+          <p className="mb-1 text-xs leading-relaxed text-slate-600 lg:hidden dark:text-slate-300">
+            Miðað er við auglýst verð. VSK bætist við þar sem stendur <span className="whitespace-nowrap">„+ VSK“.</span>
+          </p>
+        )}
+        {details.length > 0 && (
+          <div role="group" aria-label="Virkar síur" className="mb-3 flex flex-wrap items-center gap-2">
+            {details.map(({ key, label }) => (
+              <button key={key} type="button" aria-label={'Fjarlægja síu: ' + label}
+                onClick={() => change(changeFilter(filters, key, ''))}
+                className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-accent-dark/30 bg-accent/10 px-3 py-2 text-left text-sm wrap-anywhere dark:border-accent/50">
+                {label} <InventoryIcon name="close" className="size-4 shrink-0" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-start gap-6">
+          <FilterSidebar cars={pool} filters={filters} onChange={change} />
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-1 sm:mb-4">
+              <div className="flex items-center gap-2">
+                <h2 ref={resultsHeading} tabIndex={-1} className="scroll-mt-16 rounded-sm text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark lg:scroll-mt-0">
+                  <span role="status">{savedOnly && !ready ? 'Sæki vistaða bíla…' : carCount(results.length)}</span>
+                </h2>
+                {active.length > 0 && (
+                  <button type="button" onClick={() => change(EMPTY_FILTERS)} aria-label="Hreinsa síur"
+                    className="inline-flex min-h-10 min-w-8 items-center justify-center gap-1 text-sm font-medium underline underline-offset-4 lg:hidden">
+                    <InventoryIcon name="close" className="size-5 min-[360px]:hidden" />
+                    <span className="hidden min-[360px]:inline">Hreinsa</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <select aria-label="Raða bílum" value={sort} onChange={event => update({ sort: event.target.value as InventorySort })}
+                  className="min-h-11 max-w-[9rem] rounded-lg px-1 text-sm min-[360px]:max-w-[10rem] dark:bg-navy-900">
+                  <option value="newest">Nýjast fyrst</option>
+                  <option value="price-low">Lægsta verð fyrst</option>
+                  <option value="price-high">Hæsta verð fyrst</option>
+                  <option value="year">Nýjasta árgerð fyrst</option>
+                  <option value="mileage">Minnsti akstur fyrst</option>
+                </select>
+                {[true, false].map(phone => {
+                  const dense = compact === 'mobile' ? phone : compact
+                  return (
+                    <button key={String(phone)} type="button" aria-label={dense ? 'Stærri myndir' : 'Þéttur listi'}
+                      onClick={() => setCompact(!dense)}
+                      className={'min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg bg-accent/15 px-1.5 text-xs font-medium hover:bg-accent/25 ' + (phone ? 'flex sm:hidden' : 'hidden sm:flex')}>
+                      <InventoryIcon name={dense ? 'grid' : 'list'} className="size-5" />
+                      <span aria-hidden="true" className="hidden min-[390px]:inline">{dense ? 'Myndir' : 'Listi'}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {(savedOnly || !persistent) && (
+              <p className="mb-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {persistent ? 'Hér sjást vistaðir bílar sem eru enn í sölu. Val þitt er geymt í þessum vafra.' : 'Vafrinn leyfir ekki vistun. Val þitt geymist aðeins þar til síðan er endurhlaðin.'}{' '}
+                {savedOnly && scoped && <Link href="/bilar?saved=1" className="font-semibold underline underline-offset-4">Allir vistaðir bílar</Link>}
+              </p>
+            )}
+
+            {results.length > 0 ? (
+              <div className={compact === true ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3'}>
+                {results.map((car, index) => {
+                  const isSaved = saved.includes(car.id)
+                  const picked = selected.includes(car.slug)
+                  return (
+                    <CarCard key={car.id} car={car} priority={index === 0} compact={compact} includeVat={includeVat} actions={<>
+                      <button type="button" aria-pressed={isSaved} aria-label={(isSaved ? 'Fjarlægja úr vistuðum: ' : 'Vista: ') + vehicleTitle(car)}
+                        onClick={() => toggle(car.id)} className={actionClass}>
+                        <InventoryIcon name="heart" filled={isSaved} />{isSaved ? 'Vistaður' : 'Vista'}
+                      </button>
+                      <button type="button" aria-pressed={picked} disabled={!picked && selected.length >= 3} aria-label={'Bera saman: ' + vehicleTitle(car)}
+                        onClick={() => compare(car.slug)} className={actionClass + ' border-l border-black/10 dark:border-white/10'}>
+                        <InventoryIcon name={picked ? 'check' : 'compare'} />{picked ? 'Valinn' : 'Bera saman'}
+                      </button>
+                    </>} />
+                  )
+                })}
+              </div>
+            ) : !(savedOnly && !ready) && (
+              <EmptyResults cars={pool} filters={filters} scoped={scoped} savedOnly={savedOnly} onChange={change} showAll={reset} />
+            )}
+            {results.length > 0 && !pathname.startsWith('/bilar/flokkur/') && (
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-navy-800">
+                <div>
+                  <h2 className="text-lg font-bold">Spurning um framboð?</h2>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Hafðu samband til að staðfesta framboð og bóka skoðun.</p>
+                </div>
+                <Link href="/hafa-samband" className="inline-flex items-center gap-1 font-semibold text-accent-dark underline underline-offset-4 dark:text-accent">
+                  Hafa samband <ArrowIcon direction="right" />
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {showFilters && <MobileFilters cars={pool} filters={filters} onChange={applyFilters} onClose={() => setShowFilters(false)} />}
+        {comparedCars.length > 0 && (
+          <CompareTray cars={comparedCars} onRemove={compare} onClear={() => update({ selected: [] })} onCompare={() => update({ compareOpen: true })} />
+        )}
+        {compareOpen && comparedCars.length >= 2 && <ComparisonDialog cars={comparedCars} includeVat={includeVat} onClose={() => update({ compareOpen: false })} />}
+      </div>
+    </div>
+  )
 }

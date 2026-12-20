@@ -7,13 +7,13 @@ export type TickerFact = {
   id: string
   text: string
   href?: string
-  /** Pulsing dot. Used for the live inventory count only. */
+  /** Identifies the live inventory count. */
   live?: boolean
   phone?: boolean
 }
 
 /**
- * Short facts for the top marquee. Every string is existing site copy:
+ * Short facts for the desktop information bar. Every string is existing site copy:
  * the public phone line, opening hours, and “Bílar í sölu” plus the
  * count of cars already shown as til sölu. The street address stays
  * off this bar. No showroom or auction claims.

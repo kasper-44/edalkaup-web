@@ -29,6 +29,10 @@ export async function POST(req: Request) {
     const resend = new Resend(process.env.RESEND_API_KEY)
     const safeUrl = /^https:\/\/(www\.)?edalkaup\.is\//.test(carUrl) ? carUrl : ''
 
+    const key = req.headers.get('Idempotency-Key')
+    const sendOptions = key && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key)
+      ? { idempotencyKey: 'public-contact/' + key }
+      : undefined
     const delivery = await resend.emails.send({
       from: 'Eðalkaup Vefur <fyrirspurn@edalkaup.is>',
       to: contactInbox(),
@@ -44,7 +48,7 @@ export async function POST(req: Request) {
         <hr/>
         <p>${escapeHtml(message).replace(/\n/g, '<br/>')}</p>
       `,
-    })
+    }, sendOptions)
 
     if (delivery.error || !delivery.data?.id) {
       console.error('Contact delivery failed:', delivery.error?.name || 'missing-confirmation')

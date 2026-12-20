@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getPublicCar, getPublicCars, getPublicRows } from '@/lib/publicInventory'
 import { adaptCar } from '@/lib/adaptPublicCar'
@@ -6,6 +7,7 @@ import CarCard from '@/components/CarCard'
 import CarDetail from '@/components/CarDetail'
 import { fetchImageSize } from '@/lib/imageSize'
 import { publicCarSlug } from '@/lib/carPath'
+import { relatedCars } from '@/lib/relatedCars'
 import {
   breadcrumbJsonLd,
   carJsonLd,
@@ -80,8 +82,7 @@ export default async function CarPage({
   const path = canonicalSlug(slug, car)
   const price = Number(car.price_isk)
   const publicCar = adaptCar(car)
-  const related = (await getPublicCars()).filter((candidate) => candidate.id !== car.id)
-    .sort((a, b) => Number(b.make === car.make) - Number(a.make === car.make) || Number(b.bodyType === publicCar.bodyType) - Number(a.bodyType === publicCar.bodyType)).slice(0, 3)
+  const related = relatedCars(publicCar, await getPublicCars())
 
   // One host element. A fragment that starts with <meta>/<script> is hoisted into
   // <head>; Next 16.2's findDOMNode scroll handler then walks <head> and never
@@ -103,10 +104,29 @@ export default async function CarPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd(car, path)) }}
       />
-      <CarDetail car={car} />
-      {related.length > 0 && <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 max-lg:pb-28">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Skoðaðu líka</h2>
-        <div className="grid md:grid-cols-3 gap-6">{related.map((candidate) => <CarCard key={candidate.id} car={candidate} />)}</div>
+      <CarDetail key={car.id} car={car} hasRelated={related.length > 0} />
+      {related.length > 0 && <section id="fleiri-bilar" aria-labelledby="fleiri-bilar-title" className="mx-auto max-w-7xl px-4 pt-8 pb-16 max-lg:pb-28 sm:px-6 lg:px-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="fleiri-bilar-title" className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Skoðaðu líka</h2>
+          <Link href="/bilar" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Sjá alla bíla</Link>
+        </div>
+        <div className="grid gap-6 md:grid-cols-3">
+          {related.map((candidate) => (
+            <CarCard
+              key={candidate.id}
+              car={candidate}
+              actions={
+                <Link
+                  prefetch={false}
+                  href={`/bilar?compare=${path},${candidate.slug}`}
+                  className="flex min-h-12 flex-1 items-center justify-center px-3 py-2 text-center text-sm font-semibold hover:bg-accent/10"
+                >
+                  Bera saman við {car.make} {car.model}
+                </Link>
+              }
+            />
+          ))}
+        </div>
       </section>}
     </div>
   )

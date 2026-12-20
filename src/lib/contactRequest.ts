@@ -5,6 +5,8 @@ const SOURCES: Record<string, string> = {
   forsida: 'forsíða',
   innflutningur: 'bílainnflutningur',
   gluggi: 'gluggi',
+  samanburdur: 'samanburður bíla',
+  eldri_auglysing: 'eldri auglýsing',
   bilur: '',
   samband: 'hafa samband',
 }

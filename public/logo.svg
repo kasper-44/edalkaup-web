@@ -1,10 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Eðalkaup">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e0c36a"/>
-      <stop offset="1" stop-color="#a88a30"/>
-    </linearGradient>
-  </defs>
-  <rect width="128" height="128" rx="24" fill="url(#g)"/>
-  <text x="64" y="88" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="700" fill="#0a0f1c">E</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 48 48" role="img" aria-label="Eðalkaup">
+  <rect width="48" height="48" rx="10" fill="#0a0f1c"/>
+  <path fill="#e0c36a" d="M14 9h28l-4 7H10zm-1 11h24l-4 7H9zm-1 11h28l-4 7H8z"/>
 </svg>
