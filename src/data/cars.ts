@@ -36,6 +36,8 @@ export interface Car {
   status: 'available' | 'sold' | 'in-transit'
   featured: boolean
   images: string[]
+  /** Full gallery size when the list only carries the cover photograph. */
+  imageCount?: number
   videoUrl?: string
   /** YouTube review video id. Absent when the listing has no review. */
   youtubeVideoId?: string | null

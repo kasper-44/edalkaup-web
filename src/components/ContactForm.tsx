@@ -1,57 +1,88 @@
 'use client'
 
-import { useId, useState } from 'react'
-import { DEALER_EMAIL, DEALER_PHONE_TEL } from '@/lib/site'
+import { useId, useRef, useState } from 'react'
+import { DEALER_EMAIL } from '@/lib/site'
+import { isQuoteBrand, quoteBrands } from '@/lib/quoteBrand'
+import { trackInquiry } from '@/lib/analytics'
+import { inquiryAccepted, toggleQuestion, vehicleQuestions, type InquirySource } from '@/lib/inquiry'
+import CallLink from '@/components/CallLink'
+import ArrowIcon from '@/components/ArrowIcon'
 
 interface ContactFormProps {
   carTitle?: string
   carUrl?: string
   carVin?: string
-  /** Compact homepage/modal form: name, phone, email and message. Email is always required. */
   variant?: 'full' | 'compact'
-  source?: 'forsida' | 'gluggi' | 'bilur' | 'samband' | 'innflutningur'
+  source?: InquirySource
   heading?: string
   headingId?: string
   reserveCorner?: boolean
+  draft?: { value: string; change: (message: string) => void }
+  onAccepted?: () => void
 }
 
-function applyEmailValidity(input: HTMLInputElement) {
+const maxMessageLength = 4000
+const inputClass = 'w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-base text-gray-950 transition-colors focus:border-accent-dark focus:ring-2 focus:ring-accent/40 dark:border-slate-600 dark:bg-navy-700 dark:text-white'
+const labelClass = 'mb-1.5 block text-sm font-semibold text-gray-800 dark:text-slate-200'
+const fallbackError = 'Ekki tókst að staðfesta sendingu. Skilaboðin þín eru enn hér. Reyndu aftur eða hafðu samband beint.'
+
+function validate(input: HTMLInputElement | HTMLTextAreaElement) {
   input.setCustomValidity('')
-  if (input.validity.valueMissing) {
-    input.setCustomValidity('Vinsamlegast sláðu inn netfang.')
+  if (input.required && !input.value.trim()) {
+    input.setCustomValidity(input.name === 'email' ? 'Vinsamlegast sláðu inn netfang.' : input.name === 'name' ? 'Sláðu inn nafnið þitt.' : 'Skrifaðu stutt skilaboð.')
   } else if (input.validity.typeMismatch || input.validity.patternMismatch) {
-    input.setCustomValidity('Netfang er ekki gilt.')
+    input.setCustomValidity('Athugaðu netfangið, til dæmis nafn@example.com.')
   }
 }
 
+type MarketingWindow = Window & {
+  fbq?: (...args: unknown[]) => void
+  gtag?: (...args: unknown[]) => void
+}
+
 export default function ContactForm({
-  carTitle,
-  carUrl,
-  carVin,
-  variant = 'full',
-  source,
-  heading,
-  headingId,
-  reserveCorner = false,
+  carTitle, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
 }: ContactFormProps) {
   const formId = useId()
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [localMessage, setLocalMessage] = useState('')
+  const message = draft?.value ?? localMessage
+  const setMessage = draft?.change ?? setLocalMessage
+  const quote = isQuoteBrand(source) ? quoteBrands[source] : null
+  const started = useRef(false)
+  const pending = useRef(false)
   const compact = variant === 'compact'
+  const title = heading || (carTitle ? 'Spyrja um bílinn' : 'Sendu okkur fyrirspurn')
+  const nameId = headingId || formId + '-title'
+
+  const markStarted = () => {
+    if (started.current) return
+    started.current = true
+    trackInquiry('inquiry_start', source)
+  }
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (pending.current) return
+    const form = e.currentTarget
+    for (const input of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
+      validate(input)
+    }
+    if (!form.reportValidity()) return
+    pending.current = true
     setSending(true)
     setError('')
-
-    const form = e.currentTarget
+    markStarted()
     const formData = new FormData(form)
     const inquiryCar = carTitle || ''
-
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 25000)
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: formData.get('name'),
@@ -64,158 +95,122 @@ export default function ContactForm({
           source: source || '',
         }),
       })
-
-      if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data.error || 'Villa við sendingu')
+      const data: unknown = await res.json()
+      if (!res.ok || !inquiryAccepted(data)) {
+        const reason = res.status === 400 && data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
+          ? data.error : fallbackError
+        setError(reason)
+        trackInquiry('inquiry_error', source)
+        return
       }
-
-      // Fire conversion events so ad platforms can optimise + retarget.
-      // (no-ops when the pixel/tag isn't configured)
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const w = window as any
-        if (typeof w.fbq === 'function') {
-          w.fbq('track', 'Lead', { content_name: inquiryCar || 'Almenn fyrirspurn' })
-        }
-        if (typeof w.gtag === 'function') {
-          w.gtag('event', 'generate_lead', { item_name: inquiryCar || 'Almenn fyrirspurn' })
-        }
-      } catch {
-        /* ignore tracking errors */
-      }
-
       setSubmitted(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Villa við sendingu')
+      onAccepted?.()
+      setMessage('')
+      started.current = false
+      trackInquiry('inquiry_sent', source)
+      try {
+        const w = window as MarketingWindow
+        const item = inquiryCar || 'Almenn fyrirspurn'
+        if (quote) return
+        w.fbq?.('track', 'Lead', { content_name: item })
+        w.gtag?.('event', 'generate_lead', { item_name: item })
+      } catch {
+        // Existing optional advertising integrations run only after server confirmation.
+      }
+    } catch {
+      setError(fallbackError)
+      trackInquiry('inquiry_error', source)
     } finally {
+      window.clearTimeout(timer)
+      pending.current = false
       setSending(false)
     }
   }
 
   if (submitted) {
     return (
-      <div className="dealer-card border-accent/20 p-8 text-center">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-accent/10 flex items-center justify-center">
-          <svg className="w-8 h-8 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Takk fyrir!</h3>
-        <p role="status" className="text-gray-500 dark:text-slate-400">Fyrirspurnin hefur verið send. Við höfum samband á opnunartíma.</p>
-        <button type="button" onClick={() => setSubmitted(false)} className="mt-5 font-semibold underline underline-offset-4">Senda aðra fyrirspurn</button>
+      <div className="dealer-card border-accent/20 p-7 text-center" role="status">
+        <svg className="mx-auto mb-4 h-12 w-12 rounded-full bg-accent/15 p-3 text-accent-dark dark:text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+        </svg>
+        <h3 id={nameId} className="mb-2 text-xl font-bold">{quote ? 'Tilboðsbeiðnin hefur verið send' : 'Takk fyrir fyrirspurnina!'}</h3>
+        {quote && <p className="mb-2 font-semibold">Eðalkaup · {quote.name}</p>}
+        {carTitle && <p className="mb-2 font-semibold">{carTitle}</p>}
+        <p className="text-sm text-gray-600 dark:text-slate-300">Við höfum samband á opnunartíma, mánudaga til föstudaga kl. 9–17.</p>
+        {!quote && <button type="button" onClick={() => setSubmitted(false)} className="mt-4 min-h-11 font-semibold underline underline-offset-4">Senda aðra fyrirspurn</button>}
       </div>
     )
   }
 
-  const title = heading || (carTitle ? `Fyrirspurn um ${carTitle}` : 'Sendu okkur fyrirspurn')
-
   return (
-    <form
-      onSubmit={handleSubmit}
-      aria-busy={sending}
-      className={`dealer-card ${
-        compact ? 'p-4 sm:p-5 space-y-3' : 'p-6 sm:p-8 space-y-5'
-      }`}
-    >
-      <h3
-        id={headingId}
-        className={`font-bold text-gray-900 dark:text-white ${compact ? 'text-lg' : 'text-xl'} ${reserveCorner ? 'pr-10' : ''}`}
-      >
-        {title}
-      </h3>
-      {compact && (
-        <p className="hidden text-sm text-gray-500 dark:text-slate-400 sm:block">
-          Láttu fylgja netfang og stutt skilaboð. Við svörum á opnunartíma.
-        </p>
-      )}
-
+    <form onSubmit={handleSubmit} onInput={markStarted} aria-busy={sending} aria-labelledby={nameId}
+      className={`dealer-card ${compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-7 space-y-4'}`}>
+      <div>
+        <h3 id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}`}>{title}</h3>
+        {quote && <p className="mt-2 text-sm leading-relaxed">Eðalkaup tekur við beiðninni. Staðfesta þarf verð og framboð. Beiðnin er óbindandi.</p>}
+        {carTitle && <p className="mt-1.5 text-base font-semibold text-accent-dark dark:text-accent">{carTitle}</p>}
+        <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">Við svörum á opnunartíma, mán.–fös. kl. 9–17.</p>
+      </div>
+      <div className={quote ? 'grid gap-3 min-[450px]:grid-cols-2' : 'grid gap-3 sm:grid-cols-2'}>
+        <div>
+          <label htmlFor={formId + '-name'} className={labelClass}>Nafn</label>
+          <input id={formId + '-name'} name="name" type="text" required autoComplete="name" maxLength={120}
+            className={inputClass} placeholder="Fullt nafn" onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)} />
+        </div>
+        <div>
+          <label htmlFor={formId + '-phone'} className={labelClass}>Sími <span className="font-normal text-gray-600 dark:text-slate-300">(valfrjálst)</span></label>
+          <input id={formId + '-phone'} name="phone" type="tel" autoComplete="tel" maxLength={40} className={inputClass} placeholder="000 0000" />
+        </div>
+      </div>
+      <div>
+        <label htmlFor={formId + '-email'} className={labelClass}>Netfang</label>
+        <input id={formId + '-email'} name="email" type="email" required autoComplete="email" inputMode="email"
+          autoCapitalize="none" spellCheck={false} maxLength={200} pattern="[^\s@]+@[^\s@]+\.[^\s@]+" className={inputClass}
+          placeholder="nafn@example.com" onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)} />
+      </div>
+      <div>
+        <label htmlFor={formId + '-message'} className={labelClass}>Skilaboð</label>
+        {carTitle && (
+          <div role="group" aria-label="Veldu spurningar" className="mb-3">
+            <p className="mb-2 text-sm text-gray-600 dark:text-slate-300">Veldu spurningu eða skrifaðu þína eigin.</p>
+            <div className="flex flex-wrap gap-1.5">
+              {vehicleQuestions.map(({ label, text }) => {
+                const selected = message.split('\n').includes(text)
+                const next = toggleQuestion(message, text)
+                return (
+                  <button key={label} data-question={label} type="button" aria-pressed={selected} disabled={sending || next.length > maxMessageLength}
+                    onClick={() => { markStarted(); setMessage(next) }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-left text-[13px] font-semibold hover:border-accent-dark disabled:opacity-60 aria-pressed:border-accent aria-pressed:bg-accent/20 dark:border-slate-600 dark:aria-pressed:border-accent">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={selected ? 'M2 8l4 4 8-8' : 'M8 2v12M2 8h12'} />
+                    </svg>
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+        <textarea id={formId + '-message'} name="message" maxLength={maxMessageLength} rows={quote ? 7 : compact ? 2 : 4} required
+          value={message}
+          onChange={e => setMessage(e.currentTarget.value)}
+          ref={node => { if (node && node.validity.customError) validate(node) }}
+          onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)}
+          className={inputClass + ' block min-h-20 resize-y'}
+          placeholder={quote ? quote.prompt : carTitle ? 'Hvað viltu vita um bílinn?' : 'Hvaða bíl hefurðu áhuga á og hvað viltu vita?'} />
+      </div>
+      <p className="text-xs leading-relaxed text-gray-600 dark:text-slate-300">Við notum upplýsingarnar til að svara fyrirspurninni þinni.</p>
       {error && (
-        <div role="alert" className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-600 dark:text-red-400">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200">
           <p>{error}</p>
-          <p className="mt-2"><a href={DEALER_PHONE_TEL} className="font-semibold underline underline-offset-4">Hringja í 699 2011</a><span aria-hidden="true"> · </span><a href={`mailto:${DEALER_EMAIL}`} className="font-semibold underline underline-offset-4">Senda tölvupóst</a></p>
+          <p className="mt-2 flex flex-wrap gap-x-4">
+            <CallLink placement={carTitle ? 'car_detail' : 'contact'} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Hringja í 699 2011</CallLink>
+            <a href={'mailto:' + DEALER_EMAIL} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Senda tölvupóst</a>
+          </p>
         </div>
       )}
-
-      <div className={`grid gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-1 gap-4 sm:grid-cols-2'}`}>
-        <div>
-          <label htmlFor={`${formId}-name`} className="block text-sm font-medium text-gray-500 dark:text-slate-400 mb-1.5">Nafn</label>
-          <input
-            id={`${formId}-name`}
-            name="name"
-            type="text"
-            required
-            autoComplete="name"
-            maxLength={120}
-            className={`w-full bg-gray-50 dark:bg-navy-700 border border-black/10 dark:border-white/10 rounded-lg px-3 text-base sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-accent transition-colors ${compact ? 'py-2.5' : 'px-4 py-3'}`}
-            placeholder="Fullt nafn"
-          />
-        </div>
-        <div>
-          <label htmlFor={`${formId}-phone`} className="block text-sm font-medium text-gray-500 dark:text-slate-400 mb-1.5">Sími</label>
-          <input
-            id={`${formId}-phone`}
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            maxLength={40}
-            className={`w-full bg-gray-50 dark:bg-navy-700 border border-black/10 dark:border-white/10 rounded-lg px-3 text-base sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-accent transition-colors ${compact ? 'py-2.5' : 'px-4 py-3'}`}
-            placeholder="000 0000"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor={`${formId}-email`} className="block text-sm font-medium text-gray-500 dark:text-slate-400 mb-1.5">Netfang</label>
-        <input
-          id={`${formId}-email`}
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          inputMode="email"
-          maxLength={200}
-          pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
-          className={`w-full bg-gray-50 dark:bg-navy-700 border border-black/10 dark:border-white/10 rounded-lg px-3 text-base sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-accent transition-colors ${compact ? 'py-2.5' : 'px-4 py-3'}`}
-          placeholder="netfang@dæmi.is"
-          onInvalid={(event) => applyEmailValidity(event.currentTarget)}
-          onInput={(event) => applyEmailValidity(event.currentTarget)}
-        />
-      </div>
-
-      {carTitle && (
-        <div>
-          <label htmlFor={`${formId}-car`} className="block text-sm font-medium text-gray-500 dark:text-slate-400 mb-1.5">Bíll</label>
-          <input
-            type="text"
-            id={`${formId}-car`}
-            readOnly
-            value={carTitle}
-            className="w-full bg-gray-100 dark:bg-navy-700/50 border border-black/5 dark:border-white/5 rounded-lg px-4 py-3 text-sm text-gray-600 dark:text-slate-300"
-          />
-        </div>
-      )}
-
-      <div>
-        <label htmlFor={`${formId}-message`} className="block text-sm font-medium text-gray-500 dark:text-slate-400 mb-1.5">Skilaboð</label>
-        <textarea
-          id={`${formId}-message`}
-          name="message"
-          maxLength={4000}
-          rows={compact ? 2 : 4}
-          required
-          className="w-full bg-gray-50 dark:bg-navy-700 border border-black/10 dark:border-white/10 rounded-lg px-4 py-3 text-base sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-accent transition-colors resize-y min-h-20"
-          placeholder={carTitle ? 'Spurning um búnað, verð eða framboð á þessum bíl?' : 'Hvaða auglýsta bíl viltu fá upplýsingar um?'}
-        />
-      </div>
-
-      <p className="text-xs text-gray-600 dark:text-slate-300">Við notum upplýsingarnar til að svara fyrirspurninni þinni.</p>
-      <button
-        type="submit"
-        disabled={sending}
-        className={`w-full font-semibold bg-accent text-navy-900 rounded-xl hover:bg-accent-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${compact ? 'py-2.5 text-sm' : 'py-3.5 text-base'}`}
-      >
-        {sending ? 'Sendi...' : 'Senda fyrirspurn'}
+      <button type="submit" disabled={sending} className="dealer-button w-full disabled:cursor-wait disabled:opacity-60">
+        {sending ? 'Sendi…' : quote ? 'Senda tilboðsbeiðni' : 'Senda fyrirspurn'} <ArrowIcon direction="right" />
       </button>
     </form>
   )

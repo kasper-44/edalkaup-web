@@ -1,3 +1,4 @@
+import { isQuoteBrand, quoteBrands } from './quoteBrand'
 import { DEALER_EMAIL } from '@/lib/site'
 
 const SOURCES: Record<string, string> = {
@@ -17,6 +18,7 @@ export type ContactPayload = {
   carUrl: string
   carVin: string
   sourceLabel: string
+  quoteBrand?: string
 }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -47,7 +49,14 @@ export function parseContactPayload(
   const carUrl = text(raw.carUrl, 300)
   const carVin = text(raw.carVin, 32)
   const sourceKey = text(raw.source, 40)
-  const sourceLabel = SOURCES[sourceKey] ?? ''
+  const sourceLabel = Object.prototype.hasOwnProperty.call(SOURCES, sourceKey) ? SOURCES[sourceKey] : ''
+  const quoteBrand = isQuoteBrand(sourceKey) ? quoteBrands[sourceKey].name : undefined
+  if (/[\r\n]/.test(name) || /[\r\n]/.test(car)) {
+    return { ok: false, error: 'Athugaðu nafn og upplýsingar í fyrirspurninni.' }
+  }
+  if (typeof raw.message === 'string' && raw.message.trim().length > 4000) {
+    return { ok: false, error: 'Skilaboðin mega vera að hámarki 4.000 stafir.' }
+  }
 
   if (!name || !message) {
     return { ok: false, error: 'Vantar nafn eða skilaboð' }
@@ -61,7 +70,9 @@ export function parseContactPayload(
 
   return {
     ok: true,
-    value: { name, email, phone, message, car, carUrl, carVin, sourceLabel },
+    value: quoteBrand
+      ? { name, email, phone, message, car: '', carUrl: '', carVin: '', sourceLabel, quoteBrand }
+      : { name, email, phone, message, car, carUrl, carVin, sourceLabel },
   }
 }
 

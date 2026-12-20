@@ -15,6 +15,17 @@ const nextConfig = {
       { protocol: 'https', hostname: 'fakjyfokweehxsonfbez.supabase.co' },
     ],
   },
+  async headers() {
+    // Only the corresponding shop may embed its own Eðalkaup inquiry form.
+    return ['edaldekk', 'edalpartar'].map(brand => ({
+      source: `/fyrirspurn/${brand}`,
+      headers: [
+        { key: 'Content-Security-Policy', value: `frame-ancestors https://${brand}.is https://www.${brand}.is` },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+      ],
+    }))
+  },
   async rewrites() {
     return [
       { source: '/e-transit-custom', destination: '/e-transit-custom/index.html' },

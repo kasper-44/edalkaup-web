@@ -39,5 +39,25 @@ const request = (body) => new Request('http://localhost/api/contact', { method:'
   assert.equal(sent.replyTo, 'customer@example.com')
   assert.equal(sent.to, 'sigurdur@edalkaup.is')
   assert.equal(calls, 2)
+  const base = { name:'Kaupandi', email:'test@example.com', message:'Skoða tilboð\nA & B <próf>' }
+  for (const [source, label] of [['edaldekk','Eðaldekk'], ['edalpartar','Eðalpartar']]) {
+    const quote = await POST(request({ ...base, source, car:'Untrusted extra', carUrl:'https://www.edalkaup.is/extra' }))
+    assert.equal(quote.status, 200)
+    assert.equal(sent.subject, '[' + label + '] Tilboðsbeiðni frá Kaupandi')
+    assert.ok(sent.html.includes('<strong>Vefur:</strong> ' + label))
+    assert.ok(sent.html.includes('Skoða tilboð<br/>A &amp; B &lt;próf&gt;'))
+    assert.ok(!sent.html.includes('Untrusted extra'))
+    assert.equal(sent.to, 'sigurdur@edalkaup.is')
+    assert.equal(sent.replyTo, base.email)
+  }
+  const invalidHeader = await POST(request({ ...base, name:'bad\naddress' }))
+  assert.equal(invalidHeader.status, 400)
+  const overLimit = await POST(request({ ...base, message: 'x'.repeat(4001) }))
+  assert.equal(overLimit.status, 400)
+  assert.equal(calls,4)
+  delivery = { data:null, error:null }
+  const unconfirmed = await POST(request(base))
+  assert.equal(unconfirmed.status, 502)
+  assert.equal((await unconfirmed.json()).ok, undefined)
   console.log('Contact route validation, provider failure and mocked success passed; no email sent')
 })().catch(error => { console.error(error); process.exitCode = 1 })

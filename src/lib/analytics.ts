@@ -34,3 +34,15 @@ export function trackClickToCall(placement: CallPlacement) {
   w.dataLayer.push({ event: 'click_to_call', placement })
   w.gtag('event', 'click_to_call', { placement })
 }
+
+/** Only fixed placement codes go to analytics, never a form field or a URL. */
+export function trackInquiry(
+  event: 'inquiry_start' | 'inquiry_sent' | 'inquiry_error',
+  source?: import('./inquiry').InquirySource,
+) {
+  try {
+    track(event, { placement: source || 'general' })
+  } catch {
+    // A blocked analytics request must not change the outcome shown to the customer.
+  }
+}

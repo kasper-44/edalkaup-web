@@ -1,6 +1,7 @@
 'use client'
 
 import Script from 'next/script'
+import { usePathname } from 'next/navigation'
 
 /**
  * Marketing tracking: Meta (Facebook) Pixel + Google tag (gtag).
@@ -14,6 +15,8 @@ import Script from 'next/script'
  * Environment Variables, then redeploy.
  */
 export default function Analytics() {
+  const path = usePathname()
+  if (path.startsWith('/fyrirspurn/')) return null
   const pixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID
   const gaId = process.env.NEXT_PUBLIC_GA_ID
 

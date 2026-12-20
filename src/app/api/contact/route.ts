@@ -13,9 +13,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
 
-    const { name, email, phone, message, car, carUrl, carVin, sourceLabel } = parsed.value
+    const { name, email, phone, message, car, carUrl, carVin, sourceLabel, quoteBrand } = parsed.value
     const where = sourceLabel ? ` (${sourceLabel})` : ''
-    const subject = car
+    const subject = quoteBrand
+      ? `[${quoteBrand}] Tilboðsbeiðni frá ${name}`
+      : car
       ? `Fyrirspurn um ${car} — ${name}${where}`
       : `Ný fyrirspurn frá ${name}${where}`
 
@@ -34,6 +36,7 @@ export async function POST(req: Request) {
       subject,
       html: `
         <h2>${escapeHtml(subject)}</h2>
+        ${quoteBrand ? `<p><strong>Vefur:</strong> ${escapeHtml(quoteBrand)}</p>` : ''}
         <p><strong>Nafn:</strong> ${escapeHtml(name)}</p>
         <p><strong>Netfang:</strong> ${escapeHtml(email)}</p>
         ${phone ? `<p><strong>Sími:</strong> ${escapeHtml(phone)}</p>` : ''}
@@ -43,13 +46,13 @@ export async function POST(req: Request) {
       `,
     })
 
-    if (delivery.error) {
-      console.error('Contact delivery failed:', delivery.error.name)
+    if (delivery.error || !delivery.data?.id) {
+      console.error('Contact delivery failed:', delivery.error?.name || 'missing-confirmation')
       return NextResponse.json({ error: 'Ekki tókst að senda fyrirspurn. Reyndu aftur eða hringdu í 699 2011.' }, { status: 502 })
     }
     return NextResponse.json({ ok: true })
-  } catch (error) {
-    console.error('Contact form error:', error)
+  } catch {
+    console.error('Contact form error: failed to confirm delivery')
     return NextResponse.json({ error: 'Ekki tókst að senda fyrirspurn. Reyndu aftur eða hringdu í 699 2011.' }, { status: 500 })
   }
 }
