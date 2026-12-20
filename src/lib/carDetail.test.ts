@@ -15,6 +15,10 @@ const pickup = {
 function render(values: Partial<Parameters<typeof CarDetail>[0]['car']> = {}, hasRelated = false) {
   return renderToStaticMarkup(createElement(CarDetail, { car: { ...pickup, ...values }, hasRelated }))
 }
+function summary(html: string) {
+  return Array.from(html.split('</dl>')[0].matchAll(/<dt[^>]*>([^<]+)<\/dt><dd[^>]*>([^<]+)<\/dd>/g),
+    ([, label, value]) => [label, value])
+}
 const local = render({}, true)
 assert.match(local, /Til sölu · Á Íslandi/)
 assert.match(local, /7\.900\.000 kr\./)
@@ -30,7 +34,8 @@ assert.match(local.split('</dl>')[0], />Sæti<.*?>5</)
 assert.match(local, /Auglýsing ABCDEF/)
 assert.doesNotMatch(local, /Staðfesta sætafjölda|data-question="Rafhlaða"/)
 assert.match(local, /Þjónustubók/)
-assert.match(local, /aria-label="Allar myndir \(2\)"/)
+assert.match(local, /Allar myndir <span>1\/2<\/span>/)
+assert.doesNotMatch(local, /aria-label="Allar myndir/)
 assert.match(local, /href="\/bilar\?pick=ford-f-150-abcdef"/)
 assert.match(local, /href="#fleiri-bilar"/)
 assert.match(local, /href="#fyrirspurn"/)
@@ -43,7 +48,8 @@ const unknown = render({
   seats: 0, towing_kg: null,
 })
 assert.match(unknown, /Fjöldi sæta.*Óskráður/)
-assert.doesNotMatch(unknown, /Á Íslandi|væntanlegur í janúar|Allar myndir|>Sæti<|Dráttargeta/)
+assert.deepEqual(summary(unknown).slice(3), [['Sæti', 'Óskráð'], ['Drif', 'Óskráð'], ['Gírkassi', 'Ótilgreint']])
+assert.doesNotMatch(unknown, /Á Íslandi|væntanlegur í janúar|Allar myndir|Dráttargeta/)
 assert.doesNotMatch(unknown, /m\/VSK|\+ VSK|Virðisaukaskattur|0 km<|href="#lysing"|href="#fleiri-bilar"/)
 assert.match(render({ location_country: 'US', vat_label: 'm/VSK' }), /Frá Bandaríkjunum/)
 assert.match(render({ location_country: 'CA', vat_label: 'm/VSK' }), /Virðisaukaskattur er innifalinn/)
@@ -57,9 +63,28 @@ const ev = render({
   fuel_type: 'Electric', body_type: 'SUV', seats: null, range_km: 470, battery_kwh: 95,
   description_is: 'Þrjár sætaraðir.\n\nTæknilýsing\n• Fyrst skráður: 4/2025',
 })
-assert.match(ev.split('</dl>')[0], /Rafhlaða.*95 kWh.*Uppgefin drægni.*470 km/)
+assert.match(ev.split('</dl>')[0], /Sæti.*Óskráð.*Uppgefin drægni.*470 km.*Rafhlaða.*95 kWh/)
 assert.doesNotMatch(ev, />Sæti<.*?>[37]</)
 assert.match(ev, /Fyrst skráður: 4\/2025/)
+for (const seats of [null, 7, 2.5]) {
+  const detail = render({
+    fuel_type: 'Rafmagn', seats, drivetrain: 'AWD', range_km: 470, horsepower_hp: 410, battery_kwh: 95.5,
+    description_is: 'Þrjár sætaraðir.',
+  })
+  assert.deepEqual(summary(detail), [
+    ['Árgerð', '2024'], ['Akstur', '0 km'], ['Orkugjafi', 'Rafmagn'], ['Sæti', seats === 7 ? '7' : 'Óskráð'],
+    ['Afl', '410 hö'], ['Uppgefin drægni', '470 km'], ['Drif', 'Fjórhjóladrif'], ['Rafhlaða', '95,5 kWh'],
+  ])
+  assert.match(detail, /Dráttargeta.*3\.500 kg/)
+}
+assert.deepEqual(summary(render({ drivetrain: 'AWD', horsepower_hp: 210 })).slice(2), [
+  ['Orkugjafi', 'Dísil'], ['Sæti', '5'], ['Drif', 'Fjórhjóladrif'], ['Dráttargeta', '3.500 kg'],
+])
+assert.deepEqual(summary(render({
+  fuel_type: 'PHEV', drivetrain: 'FWD', horsepower_hp: 200, range_km: 0, battery_kwh: null, towing_kg: null,
+})).slice(2), [
+  ['Orkugjafi', 'Tengiltvinn'], ['Sæti', '5'], ['Afl', '200 hö'], ['Drif', 'Framhjóladrif'],
+])
 for (const view of [local, unknown, inbound, ev]) {
   // Vehicle facts and the seller's description stay. Buyers write their own questions.
   assert.doesNotMatch(view, /astand-heading|Ástand og afhending|data-question=|Veldu spurningu|Spyrja um afhendingu|Spyrja um staðsetningu|Staðfesta sætafjölda/)

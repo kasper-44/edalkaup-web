@@ -66,7 +66,14 @@ assert.equal(card(lowPower, 'mobile'), card(catalogCard(adaptCar(base)), 'mobile
 assert.doesNotMatch(compare([missing, noPower]), /Uppgefið afl|680 hö/)
 assert.match(compare([lowPower, highPower]), /Uppgefið afl.*517 hö.*680 hö/)
 assert.match(compare([highPower, noPower, lowPower]), /Uppgefið afl.*680 hö.*—.*517 hö/)
-assert.match(compare([{ ...listing, powerHp: 517 }, highPower]), /Uppgefin drægni.*Rafhlaða.*Uppgefið afl.*Dráttargeta/)
+assert.match(compare([{ ...listing, powerHp: 517 }, highPower]), /Uppgefin drægni.*Rafhlaða.*Uppgefið afl.*Fjöldi sæta.*Dráttargeta/)
+for (const selection of [[listing, other], [other, missing, listing]]) {
+  const html = compare(selection)
+  const contacts = Array.from(html.matchAll(/href="([^"]+#fyrirspurn)"/g), match => match[1])
+  assert.deepEqual(contacts, selection.map(car => '/bilar/' + car.slug + '#fyrirspurn'))
+  assert.equal(html.match(/aria-label="Fyrirspurn um /g)?.length, selection.length)
+  assert.doesNotMatch(html, /Ástand og afhending|data-question|\?message=|\?spurning=/)
+}
 
 // Price differences always use the current advertised prices, never estimates or reductions.
 const higher = { ...other, price: 8_500_000, previousPrice: 9_000_000, priceReduced: true }
@@ -87,7 +94,10 @@ for (const optIn of [false, true]) {
   assert.match(compare([plus, { ...higher, vatLabel: '+ VSK' }], optIn), /\+4\.000\.000 kr\..*Áætlað með 24% VSK.*5\.580\.000 kr\..*10\.540\.000 kr\./)
 }
 assert.match(compare([plus, { ...other, seats: 0 }]), /Fjöldi sæta.*Óskráður.*Óskráður/)
-assert.match(card(plus, 'mobile'), /Sæti óskráð.*4\.500\.000 kr\. \+ VSK Áætlað með 24% VSK 5\.580\.000 kr\./)
+const accessibleCard = card(plus, 'mobile')
+assert.doesNotMatch(accessibleCard, /aria-label="Skoða bíl/)
+assert.match(accessibleCard, /Sæti óskráð.*4\.500\.000 kr\..*\+ VSK.*Skoða bíl.*Áætlað með 24% VSK 5\.580\.000 kr\./)
+assert.match(card(higher, true), /Fyrra verð .*9\.000\.000 kr\./)
 assert.doesNotMatch(card(legacyVan, true), /Áætlað með/)
 const basis = (cars: Car[], includeVat = '') => renderToStaticMarkup(createElement(VatPriceBasis, {
   cars, filters: { ...EMPTY_FILTERS, includeVat }, onChange() {},

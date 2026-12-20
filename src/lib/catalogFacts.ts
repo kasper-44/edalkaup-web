@@ -34,7 +34,7 @@ const towing = { label: 'Dráttargeta', value: (car: Facts) => quantity(car.towi
 const power = { label: 'Uppgefið afl', value: (car: Facts) => quantity(car.powerHp, 'hö') }
 
 // Give power a dedicated comparison row without lengthening compact cards.
-export const comparisonFacts = [range, battery, power, towing]
+export const comparisonFacts = { range, battery, power, towing }
 const cardHighlights = [range, battery, towing]
 
 export function cardFact(car: Facts): string | null {

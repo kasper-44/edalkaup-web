@@ -41,7 +41,6 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
   const estimate = estimatedVatTotal(car)
   const estimateLabel = estimate ? 'Áætlað með 24% VSK ' + formatPrice(estimate) : null
   const imageCount = car.imageCount ?? car.images.length
-  const priceLabel = [formatPrice(car.price), vat, estimateLabel].filter(Boolean).join(' ')
   const ribbons = listingRibbonKinds(car)
   const specs = [
     car.year,
@@ -56,10 +55,11 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
 
   return (
     <article className="dealer-card flex h-full flex-col overflow-hidden transition-shadow hover:shadow-[0_12px_32px_rgba(10,15,28,.12)]">
-      <Link href={'/bilar/' + car.slug} className={'group flex flex-1 focus-visible:-outline-offset-4 ' + frame} aria-label={'Skoða bíl: ' + [title, ...specs, fact, arrival || car.availability, priceLabel].filter(Boolean).join(', ')}>
+      {/* Use the visible label, including the status, specs and both price lines. */}
+      <Link href={'/bilar/' + car.slug} className={'group flex flex-1 focus-visible:-outline-offset-4 ' + frame}>
         <div className={'relative aspect-[16/10] overflow-hidden bg-gray-100 dark:bg-navy-700 ' + imageSlot}>
           <InventoryPhoto
-            src={car.images[0]} alt={title} priority={priority}
+            src={car.images[0]} alt="" priority={priority}
             sizes={sizes}
             className="object-cover transition-transform duration-500 group-hover:scale-[1.035]"
           />
@@ -110,7 +110,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
                 />
                 {vat && <span className="text-sm font-semibold whitespace-nowrap text-gray-700 dark:text-slate-200">{vat}</span>}
               </div>
-              <span className={'items-center gap-1 text-[.8125rem] font-semibold text-accent-dark transition-transform group-hover:translate-x-0.5 dark:text-accent ' + (compact ? 'hidden sm:inline-flex' : 'inline-flex')}>
+              <span className={'items-center gap-1 text-[.8125rem] font-semibold text-accent-dark transition-transform group-hover:translate-x-0.5 dark:text-accent ' + (compact ? 'sr-only sm:not-sr-only sm:inline-flex' : 'inline-flex')}>
                 Skoða bíl <ArrowIcon direction="right" />
               </span>
             </div>

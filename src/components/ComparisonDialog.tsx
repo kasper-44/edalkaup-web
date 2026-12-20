@@ -5,6 +5,7 @@ import InventoryPhoto from '@/components/InventoryPhoto'
 import Link from 'next/link'
 import { type Car, formatMileage, formatPrice } from '@/data/cars'
 import { comparisonFacts } from '@/lib/catalogFacts'
+import { shortCarId } from '@/lib/carPath'
 import { vehicleTitle } from '@/lib/listingSeo'
 import { bodyLabel, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
 import { openInquiryModal } from '@/lib/goToInquiry'
@@ -18,9 +19,12 @@ const rows: { label: string; value: (car: Car) => string | null }[] = [
   { label: 'Árgerð', value: car => String(car.year) },
   { label: 'Akstur', value: car => formatMileage(car.mileage) },
   { label: 'Eldsneyti', value: car => fuelLabel(car.fuelType) },
-  ...comparisonFacts,
-  { label: 'Drif', value: car => driveLabel(car.drivetrain) || 'Ótilgreint' },
+  comparisonFacts.range,
+  comparisonFacts.battery,
+  comparisonFacts.power,
   seating,
+  comparisonFacts.towing,
+  { label: 'Drif', value: car => driveLabel(car.drivetrain) || 'Ótilgreint' },
   { label: 'Gírkassi', value: car => car.transmission },
   { label: 'Tegund', value: car => bodyLabel(car.bodyType) },
   { label: 'Litur', value: car => car.exteriorColor || 'Ótilgreint' },
@@ -167,9 +171,21 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
             <tr className={'grid pt-2 ' + columns}>
               <th scope="row" className="sr-only sm:not-sr-only sm:p-2">Auglýsing</th>
               {cars.map(car => (
-                <td key={car.id} className="px-1 sm:px-2">
+                <td key={car.id} className="flex min-w-0 flex-col px-1 sm:px-2">
+                  <span className="font-semibold">{car.model} · {car.year}</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <span className="sr-only">Auglýsing </span>{shortCarId(car.id).toUpperCase()}
+                  </span>
                   <Link href={'/bilar/' + car.slug} aria-label={'Skoða bíl: ' + vehicleTitle(car)} className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent-dark dark:text-accent">
                     Skoða bíl <ArrowIcon direction="right" />
+                  </Link>
+                  <Link
+                    href={'/bilar/' + car.slug + '#fyrirspurn'}
+                    prefetch={false}
+                    aria-label={'Fyrirspurn um ' + vehicleTitle(car) + ', auglýsingu ' + shortCarId(car.id).toUpperCase()}
+                    className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-400 px-1.5 py-2 text-center font-semibold hover:bg-slate-100 sm:max-w-48 dark:border-slate-500 dark:hover:bg-white/10"
+                  >
+                    Fyrirspurn
                   </Link>
                 </td>
               ))}

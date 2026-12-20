@@ -74,7 +74,7 @@ export function StruckPrice({
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <p className={className}>{formatPrice(current, emptyLabel)}</p>
-      {showPrevious && <p className={previousClassName}>{formatPrice(previous)}</p>}
+      {showPrevious && <p className={previousClassName}><span className="sr-only">Fyrra verð </span>{formatPrice(previous)}</p>}
     </div>
   )
 }

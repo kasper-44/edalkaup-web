@@ -264,7 +264,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
             <button type="button" aria-label="Fyrri mynd" onClick={() => choose(previous)} className={arrowClass + ' left-2'}><Chevron direction="left" /></button>
             <button type="button" aria-label="Næsta mynd" onClick={() => choose(next)} className={arrowClass + ' right-2'}><Chevron direction="right" /></button>
             <button
-              type="button" aria-haspopup="dialog" aria-label={`Allar myndir (${count})`} onClick={() => showGrid(true)}
+              type="button" aria-haspopup="dialog" onClick={() => showGrid(true)}
               className="absolute right-2 bottom-1 z-10 flex min-h-11 items-center rounded-lg focus-visible:outline-white"
             >
               <span className="inline-flex items-center gap-2 rounded-lg bg-navy-900/85 px-3 py-2 text-xs font-semibold text-white tabular-nums hover:bg-navy-900">

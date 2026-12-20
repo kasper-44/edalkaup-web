@@ -100,27 +100,32 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
     { label: 'Árgerð', value: car.year?.toString() || 'Ótilgreint' },
     { label: 'Akstur', value: km !== null && km >= 0 ? formatIskNumber(km) + ' km' : 'Ótilgreint' },
     { label: 'Orkugjafi', value: fuel },
-    { label: 'Gírkassi', value: presentText(car.transmission) || 'Ótilgreint' },
   ]
+  const gearbox = { label: 'Gírkassi', value: presentText(car.transmission) || 'Ótilgreint' }
   const drive = { label: 'Drif', value: presentText(driveLabel(car.drivetrain || '')) }
   const range = { label: 'Uppgefin drægni', value: quantity(car.range_km, 'km') }
   const battery = { label: 'Rafhlaða', value: quantity(car.battery_kwh, 'kWh') }
   const towing = { label: 'Dráttargeta', value: quantity(car.towing_kg, 'kg') }
   const power = { label: 'Afl', value: quantity(car.horsepower_hp, 'hö') }
-  const seats = { label: 'Sæti', value: quantity(car.seats) }
-  // The fourth fact always shows the listed seat count if supplied. A
-  // missing value is never filled in from the model or the number of rows.
-  const fourth = seats.value ? seats : electric && battery.value ? battery : facts[3]
-  const essentials = [...facts.slice(0, 3), fourth]
-  const extra = [drive, range, towing, battery, power, facts[3]].filter(item => item.value && item !== fourth)
-  const highlights = extra.length > 1 ? [...essentials, ...extra.slice(0, 2)] : essentials
+  const seatCount = Number.isInteger(car.seats) ? quantity(car.seats) : null
+  // Keep seats in the same position across listings. Power and stated range
+  // share the next row on EVs when both are supplied.
+  const extra = (electric ? [power, range, drive, battery, towing] : [drive, range, towing, battery, power])
+    .filter(item => item.value)
+  if (!extra.length) extra.push({ ...drive, value: 'Óskráð' })
+  const expanded = electric && extra.length > 2
+  extra.push(gearbox)
+  const highlights = [
+    ...facts, { label: 'Sæti', value: seatCount ?? 'Óskráð' },
+    ...extra.slice(0, expanded ? 4 : 2),
+  ]
   const specs = [
     { label: 'Framleiðandi', value: car.make },
     { label: 'Gerð', value: car.model },
     { label: 'Útgáfa', value: car.trim },
     { label: 'Tegund', value: bodyLabel(car.body_type || '') },
-    ...facts,
-    drive, { label: 'Fjöldi sæta', value: seats.value ?? 'Óskráður' },
+    ...facts, gearbox,
+    drive, { label: 'Fjöldi sæta', value: seatCount ?? 'Óskráður' },
     { label: 'Dyr', value: quantity(car.doors) },
     { label: 'Ytri litur', value: displayExteriorColour(car) },
     { label: 'Innri litur', value: car.interior_colour },
@@ -201,7 +206,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
           </div>
           {arrival && <p className="mb-2 text-sm font-medium text-accent-dark dark:text-accent">{arrival}</p>}
 
-          <dl className="grid grid-cols-2 gap-x-5 gap-y-3 border-y border-black/10 py-4 sm:grid-cols-3 lg:grid-cols-2 dark:border-white/15">
+          <dl className={`grid grid-cols-2 gap-x-5 border-y border-black/10 lg:grid-cols-2 dark:border-white/15 ${expanded ? 'gap-y-1.5 py-2 sm:grid-cols-4' : 'gap-y-3 py-4 sm:grid-cols-3'}`}>
             {highlights.map(fact => (
               <div key={fact.label}>
                 <dt className="text-xs text-slate-600 dark:text-slate-300">{fact.label}</dt>
