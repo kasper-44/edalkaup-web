@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { sitePathname } from '@/lib/sitePathname'
 import CallLink from '@/components/CallLink'
 import { goToInquiry } from '@/lib/goToInquiry'
 
 const HIDE_CHROME = /^\/volvo-ex60\/(diesel|hofdabilar|edalkaup)$/
 
 export default function StickyCallBar() {
-  const pathname = usePathname()
+  const pathname = sitePathname(usePathname())
   const startsWithActions = pathname === '/um-okkur' || pathname === '/bilainnflutningur'
   const [visibleOn, setVisibleOn] = useState<string | null>(null)
   const [hiddenOn, setHiddenOn] = useState<string | null>(null)

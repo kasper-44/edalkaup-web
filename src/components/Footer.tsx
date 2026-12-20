@@ -1,13 +1,14 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { sitePathname } from '@/lib/sitePathname'
 import DealerMark from './DealerMark'
 import NavLink from '@/components/NavLink'
 import CallLink from '@/components/CallLink'
 import { INVENTORY_CATEGORIES } from '@/lib/inventory'
 
 export default function Footer() {
-  const pathname = usePathname()
+  const pathname = sitePathname(usePathname())
   if (/^\/volvo-ex60\/(diesel|hofdabilar|edalkaup)$/.test(pathname)) return null
 
   return (

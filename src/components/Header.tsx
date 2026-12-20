@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { sitePathname } from '@/lib/sitePathname'
 import NavLink from '@/components/NavLink'
 import { useTheme } from './ThemeProvider'
 import { SHOW_NEW_VOLVO } from '@/lib/features'
@@ -32,7 +33,7 @@ export default function Header({ liveCarCount = null }: { liveCarCount?: number 
   const [volvoOpen, setVolvoOpen] = useState(false)
   const { saved } = useSavedCars()
   const { theme, toggle } = useTheme()
-  const pathname = usePathname()
+  const pathname = sitePathname(usePathname())
   const header = useRef<HTMLElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeMenus = () => { setIsOpen(false); setVolvoOpen(false) }
