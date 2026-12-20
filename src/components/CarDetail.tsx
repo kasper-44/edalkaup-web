@@ -4,7 +4,7 @@ import Link from 'next/link'
 import ArrowIcon from '@/components/ArrowIcon'
 import InventoryIcon from '@/components/InventoryIcon'
 import { useSavedCars } from '@/components/useSavedCars'
-import { bodyLabel, brandSlug, driveLabel, fuelLabel } from '@/lib/inventory'
+import { bodyLabel, brandSlug, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
 import CarGallery from '@/components/CarGallery'
 import ContactForm from '@/components/ContactForm'
 import CallLink from '@/components/CallLink'
@@ -15,7 +15,8 @@ import { publicCarSlug, shortCarId } from '@/lib/carPath'
 import { mileageKm, presentText, vehicleTitle, type ListingCar } from '@/lib/listingSeo'
 import { priceReduction, type PriceReductionInput } from '@/lib/priceReduction'
 import { vatIncludedPriceSubtitle, type VatPriceFields } from '@/lib/priceVat'
-import { formatIskNumber } from '@/lib/formatIsk'
+import { readVatLabel } from '@/lib/vatLabel'
+import { formatIsk, formatIskNumber } from '@/lib/formatIsk'
 import { DEALER_PHONE_DISPLAY, DEALER_SAME_AS, SITE_ORIGIN } from '@/lib/site'
 import { expectedArrivalLabel, isInTransit } from '@/lib/transit'
 import { vehicleParagraphs } from '@/lib/vehicleDescription'
@@ -89,6 +90,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
   const slug = publicCarSlug(car)
   const listingUrl = `${SITE_ORIGIN}/bilar/${slug}`
   const vatSubtitle = (car.price_isk ?? 0) > 0 ? vatIncludedPriceSubtitle(car) : null
+  const estimate = estimatedVatTotal({ price: car.price_isk ?? 0, vatLabel: readVatLabel(car.vat_label ?? car.vatLabel) })
   const paragraphs = vehicleParagraphs(car.description_is)
   const savedThis = saved.includes(car.id)
   const km = mileageKm(car.mileage_km)
@@ -118,7 +120,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
     { label: 'Útgáfa', value: car.trim },
     { label: 'Tegund', value: bodyLabel(car.body_type || '') },
     ...facts,
-    drive, seats,
+    drive, { label: 'Fjöldi sæta', value: seats.value ?? 'Óskráður' },
     { label: 'Dyr', value: quantity(car.doors) },
     { label: 'Ytri litur', value: displayExteriorColour(car) },
     { label: 'Innri litur', value: car.interior_colour },
@@ -185,6 +187,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
           </div>
           {vatSubtitle && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {vatSubtitle === '+ VSK' ? 'Virðisaukaskattur bætist við verðið.' : 'Virðisaukaskattur er innifalinn.'}
+            {estimate !== null && <span className="block font-semibold tabular-nums">Áætlað með 24% VSK {formatIsk(estimate)}</span>}
           </p>}
 
           <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1">

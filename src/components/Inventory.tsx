@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import type { Car } from '@/data/cars'
 import ArrowIcon from '@/components/ArrowIcon'
 import CarCard from '@/components/CarCard'
-import FilterSidebar, { MobileFilters, NumberInput } from '@/components/FilterSidebar'
+import FilterSidebar, { MobileFilters, NumberInput, VatPriceBasis } from '@/components/FilterSidebar'
 import ComparisonDialog from '@/components/ComparisonDialog'
 import InventoryIcon from '@/components/InventoryIcon'
 import { useSavedCars } from '@/components/useSavedCars'
@@ -150,9 +150,9 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
   // requirements or sort order. Selections belong to the original pool.
   const categoryQuery = inventoryQuery('', { filters, sort, savedOnly: false, selected: [], compareOpen: false })
   const categoryPool = !scoped && savedOnly ? filterCars(cars, filters) : results
-  // The three shortcuts already show their current value and can be reset
+  // The shortcuts and VAT control show their current value and can be reset
   // in place. Repeating them as chips would push the first price off screen.
-  const details = active.filter(({ key }) => key !== 'maxPrice'
+  const details = active.filter(({ key }) => key !== 'maxPrice' && key !== 'includeVat'
     && !(key === 'drivetrain' && filters.drivetrain === '4x4')
     && !(key === 'minSeats' && filters.minSeats === '7' && !filters.exactSeats))
   const currentUrl = useRef<{ query: string; cars: Car[] } | null>(null)
@@ -260,10 +260,10 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
           <div className="mb-1 lg:mb-0"><QuickFilters filters={filters} onChange={change} /></div>
         </div>
 
-        {!includeVat && (filters.maxPrice || filters.minPrice || sort.startsWith('price-')) && (
-          <p className="mb-1 text-xs leading-relaxed text-slate-600 lg:hidden dark:text-slate-300">
-            Miðað er við auglýst verð. VSK bætist við þar sem stendur <span className="whitespace-nowrap">„+ VSK“.</span>
-          </p>
+        {(includeVat || filters.maxPrice || filters.minPrice || sort.startsWith('price-')) && (
+          <div className="mb-1 lg:hidden">
+            <VatPriceBasis cars={pool} filters={filters} onChange={change} />
+          </div>
         )}
         {details.length > 0 && (
           <div role="group" aria-label="Virkar síur" className="mb-3 flex flex-wrap items-center gap-2">

@@ -135,12 +135,12 @@ function matchesSearch(car: Car, terms: string[]): boolean {
 }
 
 /**
- * Shopper-requested estimate only. The general rate is 24% per art. 14,
+ * Filtering and sorting by this estimate is opt-in. The general rate is 24% per art. 14,
  * https://www.althingi.is/lagas/nuna/1988050.html. The tax basis can differ
  * for used cars (art. 10), so never infer it from a body type or a hidden flag.
  */
 export function estimatedVatTotal(car: Pick<Car, 'price' | 'vatLabel'>): number | null {
-  return car.vatLabel === '+ VSK' && car.price > 0 ? Math.round(car.price * 124 / 100) : null
+  return car.vatLabel === '+ VSK' && Number.isSafeInteger(car.price) && car.price > 0 ? Math.round(car.price * 124 / 100) : null
 }
 
 function budgetPrice(car: Car, includeVat: boolean) {

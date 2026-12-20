@@ -38,8 +38,8 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
   const fact = cardFact(car)
   const arrival = car.status === 'in-transit' ? expectedArrivalLabel(car.expectedArrival) : null
   const vat = car.price > 0 ? vatIncludedPriceSubtitle(withVatFlag(car)) : null
-  const estimate = includeVat ? estimatedVatTotal(car) : null
-  const estimateLabel = estimate ? 'Áætlað með VSK ' + formatPrice(estimate) : null
+  const estimate = estimatedVatTotal(car)
+  const estimateLabel = estimate ? 'Áætlað með 24% VSK ' + formatPrice(estimate) : null
   const imageCount = car.imageCount ?? car.images.length
   const priceLabel = [formatPrice(car.price), vat, estimateLabel].filter(Boolean).join(' ')
   const ribbons = listingRibbonKinds(car)
@@ -114,7 +114,9 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
                 Skoða bíl <ArrowIcon direction="right" />
               </span>
             </div>
-            {estimateLabel && <p className="mt-1 text-sm font-semibold text-accent-dark dark:text-accent">{estimateLabel}</p>}
+            {estimateLabel && <p className={'mt-1 text-sm tabular-nums ' + (includeVat
+              ? 'font-semibold text-accent-dark dark:text-accent'
+              : 'text-slate-600 dark:text-slate-300')}>{estimateLabel}</p>}
           </div>
         </div>
       </Link>

@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useInventoryDialog } from '@/components/useInventoryDialog'
 import type { Car } from '@/data/cars'
 import { formatIskNumber } from '@/lib/formatIsk'
-import { EMPTY_FILTERS, carCount, filterCars, wholeNumber, type InventoryFilters } from '@/lib/inventory'
+import { EMPTY_FILTERS, carCount, estimatedVatTotal, filterCars, wholeNumber, type InventoryFilters } from '@/lib/inventory'
 import { changeFilter, facetOptions } from '@/lib/inventoryControls'
 import InventoryIcon from '@/components/InventoryIcon'
 
@@ -51,6 +51,26 @@ export function NumberInput({ value, onChange, placeholder, name, year = false, 
         if (raw === '' || (digits && (!year || digits.length <= 4))) onChange(digits)
       }}
     />
+  )
+}
+
+export function VatPriceBasis({ cars, filters, onChange }: Props) {
+  const checked = filters.includeVat === '1'
+  return (
+    <>
+      <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+        {checked
+          ? 'Verðmörk og röðun miðast við áætlað verð þar sem það er sýnt, annars auglýst verð.'
+          : 'Verðmörk og röðun miðast við auglýst verð.'}
+      </p>
+      {(checked || cars.some(car => estimatedVatTotal(car) !== null)) && (
+        <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+          <input type="checkbox" checked={checked} className="size-4 shrink-0 accent-accent-dark"
+            onChange={event => onChange(changeFilter(filters, 'includeVat', event.target.checked ? '1' : ''))} />
+          <span>Nota áætlun með 24% VSK fyrir <span className="whitespace-nowrap">„+ VSK“</span></span>
+        </label>
+      )}
+    </>
   )
 }
 
@@ -111,18 +131,7 @@ function FilterFields({ cars, filters, onChange, mobile = false }: Props & { mob
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-4">{fields.slice(0, 2).map(facet)}</div>
       <div>
         {range('Verð (kr.)', 'minPrice', 'maxPrice')}
-        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          {filters.includeVat
-            ? 'Verðsíur og röðun nota áætlað verð með VSK þar sem það er sýnt, annars auglýst verð. Fáðu lokaverð staðfest.'
-            : <>Síur og röðun miðast við auglýst verð. VSK bætist við þar sem stendur <span className="whitespace-nowrap">„+ VSK“.</span></>}
-        </p>
-        {(filters.includeVat || cars.some(car => car.vatLabel === '+ VSK' && car.price > 0)) && (
-          <label className="mt-2 flex min-h-10 items-center gap-2 text-sm font-medium">
-            <input type="checkbox" checked={filters.includeVat === '1'} className="size-4 shrink-0 accent-accent-dark"
-              onChange={event => update('includeVat', event.target.checked ? '1' : '')} />
-            <span>Áætla 24% VSK á verð merkt <span className="whitespace-nowrap">„+ VSK“</span></span>
-          </label>
-        )}
+        <VatPriceBasis cars={cars} filters={filters} onChange={onChange} />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-4">
         {fields.slice(2).map(facet)}

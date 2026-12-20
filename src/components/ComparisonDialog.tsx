@@ -13,13 +13,14 @@ import { expectedArrivalLabel } from '@/lib/transit'
 import InventoryIcon from '@/components/InventoryIcon'
 import ArrowIcon from '@/components/ArrowIcon'
 
+const seating = { label: 'Fjöldi sæta', value: (car: Car) => car.seats > 0 ? String(car.seats) : 'Óskráður' }
 const rows: { label: string; value: (car: Car) => string | null }[] = [
   { label: 'Árgerð', value: car => String(car.year) },
   { label: 'Akstur', value: car => formatMileage(car.mileage) },
   { label: 'Eldsneyti', value: car => fuelLabel(car.fuelType) },
   ...comparisonFacts,
   { label: 'Drif', value: car => driveLabel(car.drivetrain) || 'Ótilgreint' },
-  { label: 'Fjöldi sæta', value: car => car.seats > 0 ? String(car.seats) : 'Ótilgreint' },
+  seating,
   { label: 'Gírkassi', value: car => car.transmission },
   { label: 'Tegund', value: car => bodyLabel(car.bodyType) },
   { label: 'Litur', value: car => car.exteriorColor || 'Ótilgreint' },
@@ -57,12 +58,24 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
   const ref = useInventoryDialog()
   const [differences, setDifferences] = useState(false)
   const columns = cars.length === 3 ? 'grid-cols-3 sm:grid-cols-[8rem_repeat(3,minmax(0,1fr))]' : 'grid-cols-2 sm:grid-cols-[8rem_repeat(2,minmax(0,1fr))]'
+  const prices = cars.map(car => ({
+    car,
+    vat: car.price > 0 ? vatIncludedPriceSubtitle(withVatFlag(car)) : null,
+    estimate: estimatedVatTotal(car),
+  }))
+  // Compare advertised amounts only. Matching blank labels say nothing about tax.
+  const comparable = prices.length >= 2 && prices.every(({ car, vat }) =>
+    Number.isSafeInteger(car.price) && car.price > 0 && vat === prices[0].vat)
+  const lowest = comparable ? Math.min(...cars.map(car => car.price)) : null
+  const samePrice = lowest !== null && cars.every(car => car.price === lowest)
   const visibleRows = rows.filter(row => {
+    if (row === seating && !differences) return true
     const values = new Set(cars.map(row.value))
     // A missing measurement is not evidence that two vehicles differ.
     values.delete(null)
-    if (!values.size || (values.size === 1 && values.has('Ótilgreint'))) return false
-    return !differences || values.size > 1
+    values.delete('Ótilgreint')
+    if (row === seating) values.delete('Óskráður')
+    return values.size > (differences ? 1 : 0)
   })
 
   function inquire() {
@@ -116,21 +129,28 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
           <tbody className="block">
             <tr className={'grid border-b border-black/10 pb-2 dark:border-white/10 ' + columns}>
               <th scope="row" className="col-span-full p-1 font-medium text-slate-600 sm:col-span-1 sm:p-2 dark:text-slate-300">Auglýst verð</th>
-              {cars.map(car => {
-                const vat = car.price > 0 ? vatIncludedPriceSubtitle(withVatFlag(car)) : null
-                return (
-                  <td key={car.id} className="min-w-0 px-1 font-bold tabular-nums sm:p-2 sm:text-base">
-                    {formatPrice(car.price)}
-                    {vat && <span className="block text-sm font-medium">{vat}</span>}
-                  </td>
-                )
-              })}
+              {prices.map(({ car, vat }) => (
+                <td key={car.id} className="min-w-0 px-1 font-bold tabular-nums sm:p-2 sm:text-base">
+                  {formatPrice(car.price)}
+                  {vat && <span className="block text-sm font-medium">{vat}</span>}
+                </td>
+              ))}
             </tr>
-            {includeVat && cars.some(car => estimatedVatTotal(car) !== null) && (
+            {lowest !== null && (!differences || !samePrice) && (
+              <tr className={'grid border-b border-black/10 py-1.5 dark:border-white/10 ' + columns}>
+                <th scope="row" className="col-span-full px-1 pb-1 font-medium text-slate-600 sm:col-span-1 sm:p-2 dark:text-slate-300">Munur á auglýstu verði</th>
+                {cars.map(car => (
+                  <td key={car.id} className="px-1 font-semibold tabular-nums sm:p-2">
+                    {samePrice ? 'Sama verð' : car.price === lowest ? 'Lægsta verð' : '+' + formatPrice(car.price - lowest)}
+                  </td>
+                ))}
+              </tr>
+            )}
+            {prices.some(({ estimate }) => estimate !== null) && (
               <tr className={'grid border-b border-black/10 py-1.5 dark:border-white/10 ' + columns}>
                 <th scope="row" className="col-span-full px-1 pb-1 font-medium sm:col-span-1 sm:p-2">Áætlað með 24% VSK</th>
-                {cars.map(car => (
-                  <td key={car.id} className="px-1 font-bold tabular-nums sm:p-2">{formatPrice(estimatedVatTotal(car), '—')}</td>
+                {prices.map(({ car, estimate }) => (
+                  <td key={car.id} className={'px-1 font-semibold tabular-nums sm:p-2' + (includeVat ? ' text-accent-dark dark:text-accent' : '')}>{formatPrice(estimate, '—')}</td>
                 ))}
               </tr>
             )}
