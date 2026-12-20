@@ -80,7 +80,9 @@ export default function InquiryModal() {
       onClose={() => setOpen(false)}
       onClick={(event) => {
         const dialog = dialogRef.current
-        if (!dialog) return
+        // Keyboard activation and clicks from controls inside a dialog can
+        // carry (0, 0). Only a real backdrop click should dismiss the form.
+        if (!dialog || event.target !== dialog || event.detail === 0) return
         const rect = dialog.getBoundingClientRect()
         const inside =
           event.clientX >= rect.left &&

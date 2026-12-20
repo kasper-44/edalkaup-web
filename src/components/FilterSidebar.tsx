@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useInventoryDialog } from '@/components/useInventoryDialog'
 import type { Car } from '@/data/cars'
 import { formatIskNumber } from '@/lib/formatIsk'
@@ -34,8 +34,14 @@ export function NumberInput({ value, onChange, placeholder, name, year = false, 
   className?: string
 }) {
   const [editing, setEditing] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => {
+    // Removing grouping and currency on focus also moves the caret. Select
+    // the raw digits so typing or pasting replaces the previous ceiling.
+    if (editing) input.current?.select()
+  }, [editing])
   return (
-    <input type="text" inputMode="numeric" autoComplete="off" aria-label={name} list={list}
+    <input ref={input} type="text" inputMode="numeric" autoComplete="off" aria-label={name} list={list}
       placeholder={placeholder} className={className}
       value={editing || !value || year ? value : formatIskNumber(Number(value)) + (list ? ' kr.' : '')}
       onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}

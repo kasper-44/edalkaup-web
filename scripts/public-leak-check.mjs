@@ -37,7 +37,15 @@ const robots = await (await fetch(`${base}/robots.txt`, { headers: UA })).text()
 scan('/robots.txt', robots)
 
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname || '/')
-const paths = [...new Set(['/', '/bilar', '/gmc-sierra-ev', '/manifest.webmanifest', ...urls])]
+const paths = [...new Set(['/', '/bilar', '/gmc-sierra-ev', '/manifest.webmanifest',
+  '/fyrirspurn/edaldekk', '/fyrirspurn/edalpartar', ...urls])]
+const suggestions = ['allir', 'rafmagnspallbilar', 'rafmagnsbilar', 'pallbilar', 'jeppar', 'sendibilar']
+for (const group of suggestions) {
+  const url = '/api/valkostir/' + group
+  const res = await fetch(base + url, { headers: UA })
+  if (!res.ok) failures.push(url + ' failed to load: ' + res.status)
+  scan(url, await res.text())
+}
 const adminChunkSources = new Set()
 for (const p of paths) {
   for (const [kind, headers] of [['html', UA], ['rsc', { ...UA, RSC: '1' }]]) {
@@ -59,11 +67,19 @@ const apiPatch = await fetch(`${base}/api/admin/cars`, {
 if (apiPatch.status !== 401) failures.push(`PATCH /api/admin/cars without a password returned ${apiPatch.status}, expected 401`)
 
 if (staticDir) {
+  // Webpack emits route groups literally (e.g. "(site)") and may percent-encode
+  // dynamic segments. Compare full paths in both sets, not just filenames.
+  function chunks(html) {
+    return Array.from(html.matchAll(/\/_next\/static\/([A-Za-z0-9_~./%()\[\]\-]+)/g), match => {
+      try { return decodeURIComponent(match[1]) } catch { return match[1] }
+    })
+  }
   for (const p of ['/stjorn', '/stjorn/nyr']) {
     const html = await (await fetch(base + p, { headers: UA })).text()
-    for (const m of html.matchAll(/\/_next\/static\/([A-Za-z0-9_~./%\-]+)/g)) adminChunkSources.add(m[1])
+    for (const chunk of chunks(html)) adminChunkSources.add(chunk)
   }
   const publicHtml = (await Promise.all(paths.filter((p) => !p.startsWith('/stjorn')).map(async (p) => (await fetch(base + p, { headers: UA, redirect: 'manual' })).text()))).join('\n')
+  const publicChunkSources = new Set(chunks(publicHtml))
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]))
   for (const file of walk(staticDir)) {
     if (!/\.(js|css|json|html)$/.test(file)) continue
@@ -71,9 +87,9 @@ if (staticDir) {
     const text = fs.readFileSync(file, 'utf8')
     const hit = needles.find((n) => text.includes(n))
     if (!hit) { checked++; continue }
-    const adminOnly = adminChunkSources.has(rel) && !publicHtml.includes(`/_next/static/${rel}`)
+    const adminOnly = adminChunkSources.has(rel) && !publicChunkSources.has(rel) && !publicHtml.includes(`/_next/static/${rel}`)
     if (sentinels.some((s) => text.includes(s))) failures.push(`client chunk ${rel} contains a sentinel value`)
-    else if (!adminOnly) failures.push(`client chunk ${rel} contains ${JSON.stringify(hit)} and is loaded by a public page`)
+    else if (!adminOnly) failures.push(`client chunk ${rel} contains ${JSON.stringify(hit)} and was not proven exclusive to admin pages`)
     checked++
   }
 }
@@ -83,4 +99,4 @@ if (failures.length) {
   for (const f of failures) console.error(' - ' + f)
   process.exit(1)
 }
-console.log(`OK: ${checked} responses/files checked (${paths.length} pages x html+rsc, sitemap, robots, admin API${staticDir ? ', client chunks' : ''}); none contain ${needles.join(', ')}`)
+console.log(`OK: ${checked} responses/files checked (${paths.length} pages x html+rsc, public suggestions, sitemap, robots, admin API${staticDir ? ', client chunks' : ''}); none contain ${needles.join(', ')}`)
