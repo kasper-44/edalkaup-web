@@ -26,6 +26,7 @@ export interface Car {
   rangeKm?: number
   batteryKwh?: number
   towingKg?: number
+  powerHp?: number
   color: string
   exteriorColor: string
   interiorColor: string

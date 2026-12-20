@@ -11,7 +11,7 @@ import { catalogCard } from './catalogCard'
 import { cardFact, readCatalogFacts } from './catalogFacts'
 
 for (const value of [undefined, null, false, true, '598', '450 km', 0, -1, NaN, Infinity, {}]) {
-  assert.deepEqual(readCatalogFacts({ range_km: value, battery_kwh: value, towing_kg: value }), {})
+  assert.deepEqual(readCatalogFacts({ range_km: value, battery_kwh: value, towing_kg: value, horsepower_hp: value }), {})
 }
 
 const base = {
@@ -54,6 +54,19 @@ assert.doesNotMatch(compare([other, missing]), /Uppgefin drægni|Rafhlaða/)
 for (const output of [JSON.stringify(listing), compact, related, table]) {
   assert.doesNotMatch(output, /ABCDEFG1234567890|Synthetic|example\.invalid|unexpected|extra_url|900 km|120 kWh|WLTP|EPA/)
 }
+
+// Power comes only from the ad's structured horsepower field. Keep it out
+// of the cards, including when it is the only recorded measurement.
+const lowPower = catalogCard(adaptCar({ ...base, horsepower_hp: 517 }))
+const highPower = catalogCard(adaptCar({ ...base, id: '12345670', horsepower_hp: 680 }))
+const noPower = catalogCard(adaptCar({ ...base, id: '12345671', engine: '500 kW / 680 hö' }))
+assert.equal('powerHp' in noPower, false)
+assert.equal(cardFact(lowPower), null)
+assert.equal(card(lowPower, 'mobile'), card(catalogCard(adaptCar(base)), 'mobile'))
+assert.doesNotMatch(compare([missing, noPower]), /Uppgefið afl|680 hö/)
+assert.match(compare([lowPower, highPower]), /Uppgefið afl.*517 hö.*680 hö/)
+assert.match(compare([highPower, noPower, lowPower]), /Uppgefið afl.*680 hö.*—.*517 hö/)
+assert.match(compare([{ ...listing, powerHp: 517 }, highPower]), /Uppgefin drægni.*Rafhlaða.*Uppgefið afl.*Dráttargeta/)
 
 // Price differences always use the current advertised prices, never estimates or reductions.
 const higher = { ...other, price: 8_500_000, previousPrice: 9_000_000, priceReduced: true }

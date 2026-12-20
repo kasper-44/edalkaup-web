@@ -28,7 +28,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer />
       <StickyCallBar />
       <InquiryModal />
-      <MessengerButton />
+      <div role="region" aria-label="Messenger" className="hidden xl:block empty:hidden">
+        <MessengerButton />
+      </div>
     </>
   )
 }
