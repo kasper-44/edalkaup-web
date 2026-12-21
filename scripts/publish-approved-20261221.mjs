@@ -39,7 +39,13 @@ async function api(status, row) {
     headers: { 'x-admin-password': process.env.ADMIN_PASSWORD, 'Content-Type': 'application/json' },
     ...(row ? {body: JSON.stringify(row)} : {}),
   })
-  check(result.status === (row ? 201 : 200), 'Admin response ' + result.status)
+  if (result.status !== (row ? 201 : 200)) {
+    const issue = await result.json().catch(() => ({}))
+    const kind = ['schema cache', 'not-null constraint', 'unique constraint', 'permission denied', 'invalid input',
+      'check constraint', 'does not exist', 'statement timeout', 'payload too large'].find(label =>
+      typeof issue?.error === 'string' && issue.error.toLowerCase().includes(label))
+    check(false, ['Admin', row ? 'create ' + row.model : 'read ' + status, result.status, kind || 'failed'].join(' '))
+  }
   const data = await result.json()
   if (row) return data.car
   check(Array.isArray(data.cars), 'Invalid catalogue response.')
@@ -57,7 +63,11 @@ async function publish() {
   check(!!process.env.ADMIN_PASSWORD, 'Admin configuration is missing.')
   const approved = JSON.parse(raw)
   for (const row of approved) {
-    check(row.status === 'live' && row.specs_verified && row.price_verified && row.price_includes_vat, 'Missing confirmation.')
+    check(row.status === 'live' && row.specs_verified && row.price_verified && row.price_includes_vat &&
+      row.description_is.includes('innflutningsgjöld og virðisaukaskatt'), 'Missing confirmation.')
+    // /stjorn/nyr omits the optional legacy subtitle column. The final price
+    // and explicit VAT-inclusive terms in each listing remain unchanged.
+    delete row.price_includes_vat
     for (const src of [...row.images, row.images[0].replace('.jpg', '-deila.jpg')]) {
       check(src.startsWith(host + '/images/bilar/'), 'Unexpected asset URL.')
       const res = await fetch(src, {redirect: 'error', signal: AbortSignal.timeout(15000)})
