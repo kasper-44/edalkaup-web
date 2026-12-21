@@ -67,7 +67,7 @@ export default function ContactForm({
   const started = useRef(false)
   const pending = useRef(false)
   const attempt = useRef<{ body: string; id: string } | null>(null)
-  const listing = source === 'bilur'
+  const listing = source === 'bilur' || (source === 'innflutningur' && !!carTitle)
   const compact = variant === 'compact'
   const Heading = source === 'samband' ? 'h2' : 'h3'
   const title = heading || (carTitle ? 'Spyrja um bílinn' : 'Sendu okkur fyrirspurn')

@@ -10,7 +10,7 @@ const HIDE_CHROME = /^\/volvo-ex60\/(diesel|hofdabilar|edalkaup)$/
 
 export default function StickyCallBar() {
   const pathname = sitePathname(usePathname())
-  const startsWithActions = pathname === '/um-okkur' || pathname === '/bilainnflutningur'
+  const startsWithActions = pathname === '/um-okkur' || pathname === '/bilainnflutningur' || pathname.startsWith('/serpontun/')
   const [visibleOn, setVisibleOn] = useState<string | null>(null)
   const [hiddenOn, setHiddenOn] = useState<string | null>(null)
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function StickyCallBar() {
     targets.forEach(target => observer.observe(target))
     return () => observer.disconnect()
   }, [pathname, startsWithActions])
-  if (pathname === '/hafa-samband' || (startsWithActions ? visibleOn !== pathname : hiddenOn === pathname)) return null
+  if (pathname === '/hafa-samband' || pathname === '/serpontun' || (startsWithActions ? visibleOn !== pathname : hiddenOn === pathname)) return null
   if (HIDE_CHROME.test(pathname) || pathname.startsWith('/stjorn') || /^\/bilar\/[^/]+$/.test(pathname)) return null
 
   return (

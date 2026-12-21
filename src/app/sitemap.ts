@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { getPublicRows } from '@/lib/publicInventory'
+import { examplePath, orderExamples } from '@/lib/specialOrder'
 import { SITE_ORIGIN } from '@/lib/site'
 import { INVENTORY_CATEGORIES, brandPaths } from '@/lib/inventory'
 import { publicCarSlug } from '@/lib/carPath'
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const rows = await getPublicRows()
   const cars = rows.map(adaptCar)
-  const staticPaths = ['/', '/bilar', '/bilainnflutningur', '/um-okkur', '/hafa-samband', '/gmc-sierra-ev']
+  const staticPaths = ['/', '/bilar', '/bilainnflutningur', '/um-okkur', '/hafa-samband', '/gmc-sierra-ev', '/serpontun', ...orderExamples.map(examplePath)]
   if (deliveredCars.length) staticPaths.push('/afhent')
   const categories = INVENTORY_CATEGORIES.filter((category) => cars.some(category.matches)).map((category) => `/bilar/flokkur/${category.slug}`)
   const brands = brandPaths(cars.map((car) => car.make))

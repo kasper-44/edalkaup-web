@@ -7,6 +7,19 @@ import { listingCopy } from './listingCopy'
 
 const electric = adaptCar({ id: 'electric', make: 'Toyota', model: 'bZ4X', year: 2025, price_isk: 4000000, mileage_km: 20000, fuel_type: 'Electric', body_type: 'SUV', images: ['https://example.com/car.jpg'] })
 const cheap = adaptCar({ id: 'cheap', make: 'Ford', model: 'Transit', year: 2020, price_isk: 2000000, mileage_km: 120000, fuel_type: 'Diesel', body_type: 'Sendibíll' })
+const familyModels = [
+  { ...electric, make: 'Volvo', model: 'EX90', seats: 7 },
+  { ...electric, make: 'Kia', model: 'EV5', seats: 5 },
+  { ...electric, make: 'Hyundai', model: 'IONIQ 5', year: 2019, seats: 5 },
+]
+const familyMatches = (q: string) => filterCars(familyModels, { ...EMPTY_FILTERS, q }).map(car => car.model)
+assert.deepEqual(familyMatches('EV 9'), [])
+assert.deepEqual(familyMatches('IONIQ 9'), [])
+assert.deepEqual(familyMatches('IONIQ5'), ['IONIQ 5'])
+assert.deepEqual(familyMatches('Kia EV 5'), ['EV5'])
+assert.deepEqual(familyMatches('EX 90'), ['EX90'])
+assert.deepEqual(familyMatches('EV 7 sæta'), ['EX90'])
+assert.deepEqual(familyMatches('EV 4x4'), [])
 const unknown = adaptCar({ id: 'unknown', make: 'Ford', model: 'Explorer', year: 2022, price_isk: null, mileage_km: null })
 assert.equal(unknown.mileage, null)
 assert.equal(unknown.drivetrain, 'Ótilgreint')

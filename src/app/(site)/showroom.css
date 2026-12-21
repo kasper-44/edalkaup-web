@@ -545,3 +545,42 @@
   font-weight: 700;
 }
 .showroom-header ~ :is(main, dialog) form.dealer-card .dealer-button:hover { filter: brightness(1.06); }
+
+/* By-order requests are separate from priced live search results. */
+.showroom-order {
+  background: linear-gradient(105deg,#192c3c,#10202e);
+  border-block: 1px solid #415160;
+  color: white;
+}
+.showroom-order a, .order-match {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 24px;
+  padding-block: 15px;
+  line-height: 1.4;
+}
+.showroom-order a:focus-visible { outline-offset: -4px; outline-color: var(--color-accent-light); }
+.showroom-order strong, .order-match strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  color: var(--color-accent-light);
+}
+.showroom-order a:hover strong, .order-match:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+.showroom-inventory-head .order-tab { gap: .3rem; color: var(--color-accent-light); }
+.order-match {
+  margin: 0 0 16px;
+  padding-inline: 18px;
+  border-radius: 12px;
+  background: #142736;
+  color: white;
+}
+@media (max-width: 640px) {
+  .showroom-order a, .order-match { font-size: .93rem; padding-block: .85rem; }
+  .showroom-order span, .order-match span { font-size: .86rem; color: #d3dce3; }
+}
+
+.order-match.mt-6 { margin-top: 1.5rem; }

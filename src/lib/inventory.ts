@@ -112,6 +112,10 @@ function searchTerms(value: string): string[] {
     .replace(/æ/g, 'ae')
     .replace(/(\d+)[\s-]*(?:saeta|saeti|manna)\b/g, '$1saeta')
     .replace(/4\s*[×x]\s*4/g, '4x4')
+    // Keep model numbers together. "EV 9" otherwise finds every EV with a 9
+    // anywhere in the ad. Seat counts like "EV 7 sæta" are already grouped.
+    .replace(/\b(ev|ioniq)[\s‐‑–-]+([1-9])\b/g, '$1$2')
+    .replace(/\bex[\s‐‑–-]+([3469]0)\b/g, 'ex$1')
     .replace(/[-‐‑–]/g, '').split(/\s+/).filter(Boolean)
 }
 
