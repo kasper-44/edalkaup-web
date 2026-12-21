@@ -33,8 +33,8 @@ export default function StickyCallBar() {
   if (HIDE_CHROME.test(pathname) || pathname.startsWith('/stjorn') || /^\/bilar\/[^/]+$/.test(pathname)) return null
 
   return (
-    <div role="region" aria-label="Hringja eða senda fyrirspurn" className="site-contact-bar fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] dark:border-white/10 dark:bg-navy-900/95 lg:hidden">
-      <div className="grid grid-cols-2 gap-2 px-3 py-2.5">
+    <div role="region" aria-label="Hringja eða senda fyrirspurn" className="showroom-actions-fixed site-contact-bar fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] dark:border-white/10 dark:bg-navy-900/95 lg:hidden">
+      <div className="showroom-actions grid grid-cols-2 gap-2 px-3 py-2.5">
         <CallLink
           placement="sticky_bar"
           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 py-3 text-sm font-semibold text-navy-900 hover:bg-accent-light"

@@ -42,7 +42,7 @@ body {
 }
 
 @media (min-width: 1024px) {
-  :root { --header-bar-height: 5rem; --ticker-height: 2.25rem; }
+  :root { --header-bar-height: 5rem; }
 }
 
 /* Smooth scrolling */

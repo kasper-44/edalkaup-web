@@ -1,3 +1,4 @@
+import './showroom.css'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import MessengerButton from '@/components/MessengerButton'

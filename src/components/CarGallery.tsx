@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import InventoryIcon from '@/components/InventoryIcon'
 
 const mainSizes = '(min-width: 1280px) 720px, (min-width: 1024px) 57vw, 100vw'
-const arrowClass = 'absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-navy-900/75 text-white hover:bg-navy-900 focus-visible:outline-white'
+const arrowClass = 'absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-navy-900/80 text-white hover:bg-navy-900 hover:text-accent-light focus-visible:outline-white'
 const viewerAction = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/15 focus-visible:outline-white'
 
 function Chevron({ direction }: { direction: 'left' | 'right' }) {
@@ -251,7 +251,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
       {adjacent.map(index => (
         <Image key={index} src={images[index]} alt="" width={1} height={1} sizes={open ? '100vw' : mainSizes} loading="eager" fetchPriority="low" aria-hidden="true" className="pointer-events-none absolute size-px opacity-0" />
       ))}
-      <div ref={frame} {...touch} className="relative aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
+      <div ref={frame} {...touch} className="showroom-gallery relative aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
         {overlay}
         <Photo
           key={selected} src={images[selected]} alt={`${alt} — mynd ${selected + 1}`} sizes={mainSizes}

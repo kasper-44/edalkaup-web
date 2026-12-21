@@ -1,27 +1,55 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { pageMetadata, websiteJsonLd } from '@/lib/pageSeo'
-import { jsonLdScript } from '@/lib/listingSeo'
+import { jsonLdScript, vehicleTitle } from '@/lib/listingSeo'
 import { getPublicCars } from '@/lib/publicInventory'
 import { INVENTORY_CATEGORIES, brandSlug } from '@/lib/inventory'
 import HomeSearch from '@/components/HomeSearch'
-import { homeCover } from '@/lib/homeInventory'
+import { homeCover, lowestAdvertised } from '@/lib/homeInventory'
 import FeaturedCars from '@/components/FeaturedCars'
 import ContactForm from '@/components/ContactForm'
 import ArrowIcon from '@/components/ArrowIcon'
 import CallLink from '@/components/CallLink'
 import { SHOW_NEW_VOLVO } from '@/lib/features'
 import { formatIsk } from '@/lib/formatIsk'
+import { vatIncludedPriceSubtitle, withVatFlag } from '@/lib/priceVat'
 
 export const metadata = pageMetadata('Bílainnflutningur og bílar til sölu', 'Eðalkaup flytur inn bíla til Íslands og býður þá til sölu. Skoðaðu auglýsta bíla, myndir, verð og upplýsingar um búnað. Yfir 25 ára reynsla.', '/')
 
 export default async function Home() {
   const cars = await getPublicCars()
   const cover = homeCover(cars)
+  const lowest = lowestAdvertised(cars)
+  const lowVat = lowest ? vatIncludedPriceSubtitle(withVatFlag(lowest)) : null
   const makes = [...new Set(cars.map((car) => car.make))].sort()
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteJsonLd()) }} />
-    <HomeSearch cars={cars} cover={cover} makes={makes} />
+    <HomeSearch cars={cars} makes={makes} />
+    {SHOW_NEW_VOLVO && <section className="dealer-container py-8"><p className="dealer-eyebrow mb-3">Volvo</p><h2 className="dealer-heading mb-8">Pantaðu nýjan Volvo í gegnum okkur</h2><div className="grid md:grid-cols-3 gap-6">{[
+      { href: '/volvo-xc90', name: 'XC90 T8 Ultra', price: formatIsk(15990000), image: '/images/xc90/crystal-white.jpg' },
+      { href: '/volvo-ex40', name: 'EX40', price: `Frá ${formatIsk(7690000)}`, image: '/images/ex40/crystal-white.jpg' },
+      { href: '/volvo-ex60', name: 'EX60 P12 Long Range', price: `Frá ${formatIsk(12390000)}`, image: '/images/ex60/crystal-white.jpg' },
+    ].map((model) => <Link href={model.href} key={model.href} className="rounded-xl border border-black/10 dark:border-white/10 overflow-hidden"><div className="relative aspect-[16/10]"><Image src={model.image} alt={`Volvo ${model.name}`} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" /></div><div className="p-5"><h3 className="text-xl font-semibold">{model.name}</h3><p className="mt-2">{model.price}</p></div></Link>)}</div></section>}
+    <section className="showroom-stock">
+      <div className="dealer-container">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+          <h2 className="text-3xl font-bold tracking-[-.045em] sm:text-4xl">Bílar til sölu</h2>
+          {lowest && (
+            <Link href="/bilar?sort=price-low" prefetch={false}
+              className="group inline-flex min-h-11 flex-wrap items-center gap-x-2 text-sm font-semibold">
+              <span className="group-hover:underline">Lægsta verð fyrst</span>
+              <span className="hidden font-normal text-slate-600 dark:text-slate-300 sm:inline">{vehicleTitle(lowest)}</span>
+              <span className="text-accent-dark dark:text-accent-light">{formatIsk(lowest.price)}{lowVat && ' ' + lowVat}</span>
+              <ArrowIcon direction="right" />
+            </Link>
+          )}
+        </div>
+        <FeaturedCars cars={cars} cover={cover} />
+        <div className="mt-8 flex justify-center">
+          <Link href="/bilar" className="showroom-primary">Sjá alla bíla <ArrowIcon direction="right" /></Link>
+        </div>
+      </div>
+    </section>
     <section className="dealer-container py-6 sm:py-8">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <h2 className="text-lg font-bold tracking-tight">Skoða eftir flokki</h2>
@@ -43,16 +71,8 @@ export default async function Home() {
           {makes.map(make => <Link key={make} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4" href={'/bilar/framleidandi/' + brandSlug(make)}>{make}</Link>)}
         </nav>
       </details>}
-    </section>
-    {SHOW_NEW_VOLVO && <section className="dealer-container py-8"><p className="dealer-eyebrow mb-3">Volvo</p><h2 className="dealer-heading mb-8">Pantaðu nýjan Volvo í gegnum okkur</h2><div className="grid md:grid-cols-3 gap-6">{[
-      { href: '/volvo-xc90', name: 'XC90 T8 Ultra', price: formatIsk(15990000), image: '/images/xc90/crystal-white.jpg' },
-      { href: '/volvo-ex40', name: 'EX40', price: `Frá ${formatIsk(7690000)}`, image: '/images/ex40/crystal-white.jpg' },
-      { href: '/volvo-ex60', name: 'EX60 P12 Long Range', price: `Frá ${formatIsk(12390000)}`, image: '/images/ex60/crystal-white.jpg' },
-    ].map((model) => <Link href={model.href} key={model.href} className="rounded-xl border border-black/10 dark:border-white/10 overflow-hidden"><div className="relative aspect-[16/10]"><Image src={model.image} alt={`Volvo ${model.name}`} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" /></div><div className="p-5"><h3 className="text-xl font-semibold">{model.name}</h3><p className="mt-2">{model.price}</p></div></Link>)}</div></section>}
-    <section className="dealer-stock py-7 sm:py-12">
-      <div className="dealer-container"><div className="flex flex-wrap items-end justify-between gap-5 mb-8"><div><h2 className="text-3xl font-bold tracking-[-.04em] sm:text-4xl">Nýlegar auglýsingar</h2></div><Link href="/bilar" className="inline-flex items-center gap-1 font-semibold text-sm underline underline-offset-4">Sjá alla bíla <ArrowIcon /></Link></div><FeaturedCars skipId={cover?.id} />
+
       {makes.length > 0 && <nav aria-label="Leita eftir framleiðanda" className="mt-10 pt-8 border-t border-black/10 dark:border-white/10 hidden sm:flex flex-wrap items-center gap-x-7 gap-y-4"><span className="text-xs uppercase tracking-widest text-gray-600 dark:text-slate-300">Framleiðendur</span>{makes.map((make) => <Link key={make} prefetch={false} href={`/bilar/framleidandi/${brandSlug(make)}`} className="font-semibold hover:text-accent-dark dark:hover:text-accent">{make}</Link>)}</nav>}
-      </div>
     </section>
     <section className="dealer-container py-16 sm:py-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
       <div className="flex flex-col justify-center border-y border-black/10 py-12 dark:border-white/10 lg:pr-16"><p className="dealer-eyebrow mb-6">Eðalkaup</p><p className="text-5xl font-semibold tracking-[-0.055em] leading-[1.05] sm:text-7xl">25+ <span className="text-accent-dark dark:text-accent">ár</span></p><p className="mt-6 max-w-sm text-lg leading-relaxed text-gray-600 dark:text-slate-300">Reynsla af bílainnflutningi til Íslands.</p></div>

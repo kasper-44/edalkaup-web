@@ -32,8 +32,8 @@ export default function MessengerButton({ carName }: MessengerButtonProps) {
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      className="fixed bottom-44 right-4 z-40 hidden xl:flex items-center gap-2 bg-[#005fc7] hover:bg-[#004eaa] text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 motion-reduce:transition-none group lg:bottom-28 lg:right-6"
-      style={{ padding: expanded ? '14px 20px 14px 16px' : '16px' }}
+      className="fixed bottom-6 right-5 z-40 hidden xl:flex items-center bg-navy-900 hover:bg-navy-800 text-accent-light rounded-full shadow-lg hover:shadow-xl transition-all duration-300 motion-reduce:transition-none group"
+      style={{ padding: expanded ? '12px 18px 12px 14px' : '12px' }}
     >
       {/* Messenger icon */}
       <svg className="w-7 h-7 shrink-0" viewBox="0 0 36 36" fill="currentColor">
@@ -43,7 +43,7 @@ export default function MessengerButton({ carName }: MessengerButtonProps) {
       {/* Expandable text */}
       <span
         className={`whitespace-nowrap font-semibold text-sm overflow-hidden transition-all duration-300 ${
-          expanded ? 'max-w-[300px] opacity-100' : 'max-w-0 opacity-0'
+          expanded ? 'ml-2 max-w-[300px] opacity-100' : 'max-w-0 opacity-0'
         }`}
       >
         {buttonText}

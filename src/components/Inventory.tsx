@@ -105,7 +105,7 @@ function CompareTray({ cars, onRemove, onClear, onCompare }: {
 
 const actionClass = 'flex min-h-11 flex-1 items-center justify-center gap-2 px-2 py-2.5 text-sm font-medium transition-colors hover:bg-accent/10 aria-pressed:bg-accent/15 aria-pressed:text-accent-dark disabled:opacity-45 dark:aria-pressed:text-accent'
 // Contain the absolute screen-reader labels inside the scrolling row on mobile.
-const categoryClass = 'relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-2 text-[13px] font-medium min-[360px]:px-2.5 sm:px-3.5 sm:text-sm hover:border-accent-dark aria-[current=page]:border-accent-dark aria-[current=page]:bg-accent/15 dark:border-white/20 dark:bg-navy-800 dark:aria-[current=page]:border-accent'
+const categoryClass = 'showroom-tab relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 text-[13px] sm:text-sm'
 const phoneLabels: Record<string, string> = { rafmagnsbilar: 'Rafbílar', jeppar: 'Jeppar' }
 const quickClass = 'min-h-11 lg:min-h-[3.25rem] rounded-lg border border-black/15 bg-white px-2 text-sm font-semibold hover:border-accent-dark aria-pressed:border-accent-dark aria-pressed:bg-accent/15 dark:border-white/20 dark:bg-navy-800 dark:aria-pressed:border-accent'
 
@@ -204,45 +204,49 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
   }
 
   return (
-    <div className="site-offset min-h-screen bg-gray-50 dark:bg-navy-900">
+    <div className="showroom-inventory site-offset min-h-screen">
       <Suspense fallback={null}><LocationSync onRead={readLocation} /></Suspense>
-      <div className="mx-auto max-w-7xl px-4 pt-3 pb-40 sm:px-6 sm:pt-7 lg:px-8 lg:pb-24">
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-          <h1 className="display-headline display-headline-lg wrap-anywhere text-gray-950 dark:text-white">{title}</h1>
-          <button type="button" onClick={() => update({ savedOnly: !savedOnly })} aria-pressed={savedOnly}
-            aria-label={savedOnly ? 'Sýna alla bíla' : 'Vistaðir bílar (' + savedCars.length + ')'}
-            className={'flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-accent/10 aria-pressed:bg-accent/15 ' + (!savedOnly && !savedCars.length ? 'min-[375px]:hidden lg:flex' : '')}>
-            <InventoryIcon name="heart" filled={savedOnly || savedCars.length > 0} className="size-5 text-accent-dark dark:text-accent" />
-            {savedOnly ? 'Allir' : <span className="hidden min-[360px]:inline">Vistaðir</span>} {!savedOnly && <span>{savedCars.length}</span>}
-          </button>
+      <div className="showroom-inventory-head">
+        <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 sm:pt-7 lg:px-8">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+            <h1 className="showroom-title wrap-anywhere">{title}</h1>
+            <button type="button" onClick={() => update({ savedOnly: !savedOnly })} aria-pressed={savedOnly}
+              aria-label={savedOnly ? 'Sýna alla bíla' : 'Vistaðir bílar (' + savedCars.length + ')'}
+              className={'flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-accent/10 aria-pressed:bg-accent/15 ' + (!savedOnly && !savedCars.length ? 'min-[375px]:hidden lg:flex' : '')}>
+              <InventoryIcon name="heart" filled={savedOnly || savedCars.length > 0} className="size-5 text-accent-light" />
+              {savedOnly ? 'Allir' : <span className="hidden min-[360px]:inline">Vistaðir</span>} {!savedOnly && <span>{savedCars.length}</span>}
+            </button>
+          </div>
+          {intro && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-200 sm:text-base">{intro}</p>}
+
+          <nav ref={categoryNav} aria-label="Bílaflokkar" className="-mx-4 mt-1 flex gap-5 overflow-x-auto px-4 [scrollbar-width:none] sm:mt-3 sm:gap-7 lg:flex-wrap lg:gap-y-0">
+            <Link href={'/bilar' + (scoped ? categoryQuery : '')} prefetch={categoryQuery ? false : null}
+              onClick={() => { if (!scoped) reset() }} aria-current={!scoped && !savedOnly ? 'page' : undefined} className={categoryClass}>
+              <span>Allir<span className="max-sm:sr-only"> bílar</span></span>
+            </Link>
+            {INVENTORY_CATEGORIES.map(category => {
+              const href = '/bilar/flokkur/' + category.slug
+              if (!scoped && !cars.some(category.matches)) return null
+              const count = !scoped ? categoryPool.filter(category.matches).length : null
+              const brief = phoneLabels[category.slug]
+              return (
+                <Link key={category.slug} href={href + categoryQuery} prefetch={categoryQuery ? false : null}
+                  aria-current={pathname === href ? 'page' : undefined} className={categoryClass}>
+                  {brief ? <>
+                    <span className="sm:hidden">{brief}{category.slug === 'jeppar' && <span className="max-[359px]:sr-only"> / SUV</span>}</span>
+                    <span className="hidden sm:inline">{category.short}</span>
+                  </> : category.short}
+                  {count !== null && <span className="max-sm:sr-only text-xs text-slate-300">{count}</span>}
+                </Link>
+              )
+            })}
+          </nav>
         </div>
-        {intro && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">{intro}</p>}
+      </div>
 
-        <nav ref={categoryNav} aria-label="Bílaflokkar" className="-mx-4 mt-1 flex gap-1.5 overflow-x-auto px-3 py-1 [scrollbar-width:none] sm:mt-4 sm:gap-2 sm:px-4 lg:flex-wrap">
-          <Link href={'/bilar' + (scoped ? categoryQuery : '')} prefetch={categoryQuery ? false : null}
-            onClick={() => { if (!scoped) reset() }} aria-current={!scoped && !savedOnly ? 'page' : undefined} className={categoryClass}>
-            <span>Allir<span className="max-sm:sr-only"> bílar</span></span>
-          </Link>
-          {INVENTORY_CATEGORIES.map(category => {
-            const href = '/bilar/flokkur/' + category.slug
-            if (!scoped && !cars.some(category.matches)) return null
-            const count = !scoped ? categoryPool.filter(category.matches).length : null
-            const brief = phoneLabels[category.slug]
-            return (
-              <Link key={category.slug} href={href + categoryQuery} prefetch={categoryQuery ? false : null}
-                aria-current={pathname === href ? 'page' : undefined} className={categoryClass}>
-                {brief ? <>
-                  <span className="sm:hidden">{brief}{category.slug === 'jeppar' && <span className="max-[359px]:sr-only"> / SUV</span>}</span>
-                  <span className="hidden sm:inline">{category.short}</span>
-                </> : category.short}
-                {count !== null && <span className="max-sm:sr-only text-xs text-slate-500 dark:text-slate-300">{count}</span>}
-              </Link>
-            )
-          })}
-        </nav>
-
-        <div className="contents lg:mt-2 lg:mb-2 lg:flex lg:items-center lg:gap-3">
-          <div className="sticky top-[var(--site-header-offset)] z-20 -mx-4 flex gap-2 bg-gray-50 px-4 py-2 lg:static lg:mx-0 lg:flex-1 lg:px-0 dark:bg-navy-900">
+      <div className="mx-auto max-w-7xl px-4 pb-40 sm:px-6 lg:px-8 lg:pb-24">
+        <div className="contents lg:my-3 lg:flex lg:items-center lg:gap-3">
+          <div className="showroom-filter sticky top-[var(--site-header-offset)] z-20 -mx-4 flex gap-2 px-4 py-2.5 lg:static lg:mx-0 lg:flex-1 lg:px-0">
             <div className="relative min-w-0 flex-1">
               <label htmlFor="inventory-search" className="sr-only">Leita að bíl</label>
               <InventoryIcon name="search" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-300" />
@@ -253,7 +257,7 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
                 className="h-12 w-full min-w-0 rounded-xl border border-black/15 bg-white pr-3 pl-10 text-base shadow-xs lg:h-[3.25rem] dark:border-white/15 dark:bg-navy-800" />
             </div>
             <button type="button" aria-haspopup="dialog" aria-expanded={showFilters} onClick={() => setShowFilters(true)}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 text-sm font-semibold text-white lg:hidden dark:bg-accent dark:text-navy-900">
+              className="showroom-filter-button inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 text-sm font-bold text-navy-900 lg:hidden">
               <InventoryIcon name="filter" /> Síur{active.length > 0 ? ' (' + active.length + ')' : ''}
             </button>
           </div>
@@ -280,9 +284,9 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
         <div className="flex items-start gap-6">
           <FilterSidebar cars={pool} filters={filters} onChange={change} />
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-1 sm:mb-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4">
               <div className="flex items-center gap-2">
-                <h2 ref={resultsHeading} tabIndex={-1} className="scroll-mt-16 rounded-sm text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark lg:scroll-mt-0">
+                <h2 ref={resultsHeading} tabIndex={-1} className="scroll-mt-16 rounded-sm text-sm font-semibold sm:text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark lg:scroll-mt-0">
                   <span role="status">{savedOnly && !ready ? 'Sæki vistaða bíla…' : carCount(results.length)}</span>
                 </h2>
                 {active.length > 0 && (
@@ -307,7 +311,7 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
                   return (
                     <button key={String(phone)} type="button" aria-label={dense ? 'Stærri myndir' : 'Þéttur listi'}
                       onClick={() => setCompact(!dense)}
-                      className={'min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg bg-accent/15 px-1.5 text-xs font-medium hover:bg-accent/25 ' + (phone ? 'flex sm:hidden' : 'hidden sm:flex')}>
+                      className={'min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-black/15 bg-white px-2 text-xs font-semibold hover:border-accent-dark dark:border-white/20 dark:bg-navy-800 ' + (phone ? 'flex sm:hidden' : 'hidden sm:flex')}>
                       <InventoryIcon name={dense ? 'grid' : 'list'} className="size-5" />
                       <span aria-hidden="true" className="hidden min-[390px]:inline">{dense ? 'Myndir' : 'Listi'}</span>
                     </button>

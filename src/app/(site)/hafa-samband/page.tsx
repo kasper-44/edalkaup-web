@@ -15,11 +15,11 @@ const direct = 'inline-flex min-h-11 items-center gap-2 font-semibold underline 
 
 export default function HafaSambandPage() {
   return (
-    <div className="site-offset dealer-hero">
+    <div className="showroom-contact site-offset">
       <div className="dealer-container grid gap-4 py-5 sm:gap-6 sm:py-12 lg:grid-cols-[.95fr_1.05fr] lg:gap-x-16 lg:gap-y-9">
-        <div>
-          <p className="dealer-eyebrow mb-3 hidden sm:block">Eðalkaup</p>
-          <h1 className="text-4xl font-bold tracking-[-.05em] sm:text-5xl">Hafa samband</h1>
+        <div className="dark text-white">
+          <p className="showroom-eyebrow mb-3 hidden sm:flex">Eðalkaup</p>
+          <h1 className="text-4xl font-bold tracking-[-.05em] sm:text-6xl">Hafa samband</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-5 sm:mt-4">
             <CallLink placement="contact" className="inline-flex min-h-12 items-center text-2xl font-bold tracking-tight underline decoration-accent underline-offset-4">
               <span className="sr-only">Hringja í </span>{DEALER_PHONE_DISPLAY}
@@ -37,7 +37,7 @@ export default function HafaSambandPage() {
         <div id="fyrirspurn" className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <ContactForm source="samband" heading="Sendu fyrirspurn" variant="compact" />
         </div>
-        <div className="border-t border-slate-300 pt-5 dark:border-white/15 lg:col-start-1 lg:row-start-2">
+        <div className="dark border-t border-white/25 pt-5 text-white lg:col-start-1 lg:row-start-2">
           <h2 className="text-xl font-bold tracking-tight">Heimilisfang fyrirtækisins</h2>
           <address className="mt-2 not-italic leading-relaxed">{DEALER_LEGAL_NAME} · Eðalkaup<br />{DEALER_STREET}, {DEALER_POSTAL_CODE} {DEALER_LOCALITY}</address>
           <p className="mt-3 text-sm leading-relaxed">Staðsetning bíla getur verið önnur. Hafðu samband við Eðalkaup til að ákveða stað og tíma fyrir skoðun.</p>

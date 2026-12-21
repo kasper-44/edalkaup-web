@@ -29,10 +29,10 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
   const mobile = compact === 'mobile'
   const frame = mobile ? 'max-sm:items-center max-sm:gap-3 max-sm:p-3 sm:flex-col'
     : compact ? 'items-center gap-3 p-3' : 'flex-col'
-  const imageSlot = mobile ? 'max-sm:w-[38%] max-sm:shrink-0 max-sm:rounded-lg'
-    : compact ? 'w-[38%] max-w-60 shrink-0 rounded-lg' : ''
-  const sizes = compact === true ? '(min-width: 640px) 240px, 38vw'
-    : inventory ? '(min-width: 1280px) 298px, (min-width: 1024px) calc(50vw - 180px), (min-width: 640px) 48vw, ' + (mobile ? '38vw' : '100vw')
+  const imageSlot = mobile ? 'max-sm:w-[41%] max-sm:shrink-0 max-sm:rounded-lg'
+    : compact ? 'w-[41%] max-w-60 shrink-0 rounded-lg' : ''
+  const sizes = compact === true ? '(min-width: 640px) 240px, 41vw'
+    : inventory ? '(min-width: 1280px) 298px, (min-width: 1024px) calc(50vw - 180px), (min-width: 640px) 48vw, ' + (mobile ? '41vw' : '100vw')
     : '(min-width: 1280px) 390px, (min-width: 1024px) 32vw, (min-width: 768px) 50vw, 100vw'
   const title = vehicleTitle(car)
   const fact = cardFact(car)
@@ -84,7 +84,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
               {ribbons.map(kind => kind === 'transit' ? 'Á leiðinni' : 'Verð lækkað').join(' · ')}
             </p>
           )}
-          <h3 className={'leading-tight font-semibold tracking-[-.035em] wrap-anywhere text-gray-950 transition-colors group-hover:text-accent-dark dark:text-white dark:group-hover:text-accent ' + (compact ? 'text-base sm:text-xl' : 'text-xl')}>
+          <h3 className={'leading-tight font-bold tracking-[-.035em] wrap-anywhere text-gray-950 transition-colors group-hover:text-accent-dark dark:text-white dark:group-hover:text-accent ' + (compact ? 'text-base sm:text-xl' : 'text-xl')}>
             {title}
           </h3>
           <ul className={'mt-2 flex flex-wrap gap-x-4 gap-y-1 overflow-hidden leading-snug text-slate-600 dark:text-slate-300 ' + (compact ? 'text-xs sm:text-sm' : 'text-sm')}>
@@ -120,7 +120,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
           </div>
         </div>
       </Link>
-      {actions && <div className="flex border-t border-black/10 dark:border-white/10">{actions}</div>}
+      {actions && <div className="showroom-card-actions flex border-t border-black/10 dark:border-white/10">{actions}</div>}
     </article>
   )
 }

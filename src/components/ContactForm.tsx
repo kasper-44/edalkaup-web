@@ -62,6 +62,7 @@ export default function ContactForm({
   const pending = useRef(false)
   const attempt = useRef<{ body: string; id: string } | null>(null)
   const compact = variant === 'compact'
+  const Heading = source === 'samband' ? 'h2' : 'h3'
   const title = heading || (carTitle ? 'Spyrja um bílinn' : 'Sendu okkur fyrirspurn')
   const nameId = headingId || formId + '-title'
 
@@ -159,7 +160,7 @@ export default function ContactForm({
         <svg className="mx-auto mb-4 h-12 w-12 rounded-full bg-accent/15 p-3 text-accent-dark dark:text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
         </svg>
-        <h3 id={nameId} className="mb-2 text-xl font-bold">{quote ? 'Tilboðsbeiðnin hefur verið send' : 'Takk fyrir fyrirspurnina!'}</h3>
+        <Heading id={nameId} className="mb-2 text-xl font-bold">{quote ? 'Tilboðsbeiðnin hefur verið send' : 'Takk fyrir fyrirspurnina!'}</Heading>
         {quote && <p className="mb-2 font-semibold">Eðalkaup · {quote.name}</p>}
         {carTitle && <p className="mb-2 font-semibold">{carTitle}</p>}
         {carReference && <p className="mb-2 text-sm font-semibold tabular-nums">{carReference}</p>}
@@ -175,10 +176,10 @@ export default function ContactForm({
     <form action="/api/contact" method="post" onSubmit={handleSubmit} onInput={markStarted} aria-busy={sending} aria-labelledby={nameId}
       className={`dealer-card ${compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-7 space-y-4'}`}>
       <div>
-        <h3 id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}${carReference ? ' flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1' : ''}`}>
+        <Heading id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}${carReference ? ' flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1' : ''}`}>
           {title}
           {carReference && <span className="text-sm font-semibold tracking-normal text-slate-600 tabular-nums dark:text-slate-300">{carReference}</span>}
-        </h3>
+        </Heading>
         {quote && <p className="mt-2 text-sm leading-relaxed">Eðalkaup tekur við beiðninni. Staðfesta þarf verð og framboð. Beiðnin er óbindandi.</p>}
         {carTitle && <p className="mt-1.5 text-base font-semibold text-accent-dark dark:text-accent">{carTitle}</p>}
         <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">Við svörum á opnunartíma, mán.–fös. kl. 9–17.</p>
