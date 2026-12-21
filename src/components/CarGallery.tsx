@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import InventoryIcon from '@/components/InventoryIcon'
-import { illustration } from '@/lib/illustration'
+import { illustration, photoCaption } from '@/lib/illustration'
 
 const mainSizes = '(min-width: 1280px) 720px, (min-width: 1024px) 57vw, 100vw'
 const viewerAction = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/15 focus-visible:outline-white'
@@ -121,6 +121,7 @@ export default function CarGallery({ images, alt, overlay, colour }: {
   const open = viewer !== null
   const current = viewer ?? selected
   const sample = illustration(images[current])
+  const caption = photoCaption(images[current])
   const previous = (current + count - 1) % count
   const next = (current + 1) % count
 
@@ -260,7 +261,7 @@ export default function CarGallery({ images, alt, overlay, colour }: {
       <div ref={frame} {...touch} className="showroom-gallery relative aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
         {overlay}
         <Photo
-          key={selected} src={images[selected]} alt={illustration(images[selected])?.title ?? `${alt} — mynd ${selected + 1}`} sizes={mainSizes}
+          key={selected} src={images[selected]} alt={photoCaption(images[selected])?.title ?? `${alt} — mynd ${selected + 1}`} sizes={mainSizes}
           label={`Stækka mynd ${selected + 1} af ${count}: ${alt}`}
           initial={selected === 0} onClick={() => showGrid(false)}
           onReady={() => ready(selected)}
@@ -281,7 +282,7 @@ export default function CarGallery({ images, alt, overlay, colour }: {
           </span>
           <button type="button" aria-label="Fyrri mynd" onClick={() => choose(previous)}><Chevron direction="left" /></button>
           <button type="button" aria-label="Næsta mynd" onClick={() => choose(next)}><Chevron direction="right" /></button>
-          <span className="sr-only" role="status">Mynd {selected + 1} af {count} {illustration(images[selected])?.label}</span>
+          <span className="sr-only" role="status">Mynd {selected + 1} af {count} {photoCaption(images[selected])?.label}</span>
         </div>
       )}
 
@@ -289,14 +290,14 @@ export default function CarGallery({ images, alt, overlay, colour }: {
         <div ref={rail} role="group" aria-label="Velja mynd" className="relative flex gap-1.5 overflow-x-auto overscroll-x-contain bg-[#09131d] px-2 pb-2 lg:mt-2 lg:gap-2 lg:bg-transparent lg:px-0 lg:py-1">
           {images.map((image, index) => (
             <button
-              key={index} type="button" aria-label={[`Sýna mynd ${index + 1}`, illustration(image)?.label].filter(Boolean).join(' · ')} aria-pressed={index === selected}
+              key={index} type="button" aria-label={[`Sýna mynd ${index + 1}`, photoCaption(image)?.label].filter(Boolean).join(' · ')} aria-pressed={index === selected}
               ref={index === selected ? selectedThumb : undefined} tabIndex={index === selected ? 0 : -1} onClick={() => choose(index)}
               className="relative h-14 w-[5.25rem] shrink-0 overflow-hidden rounded-lg border-2 border-transparent focus-visible:-outline-offset-4 aria-pressed:border-accent lg:h-16 lg:w-24"
             >
               <Image src={image} alt="" width={96} height={64} fetchPriority="low" className="size-full object-cover" />
-              {illustration(image)?.label && (
+              {photoCaption(image)?.label && (
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent pt-2 pb-0.5 text-[11px] font-semibold leading-tight text-white">
-                  {illustration(image)?.label}
+                  {photoCaption(image)?.label}
                 </span>
               )}
             </button>
@@ -319,7 +320,7 @@ export default function CarGallery({ images, alt, overlay, colour }: {
           <div className="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
             <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 px-3">
               <p className="min-w-0 truncate text-sm font-medium">
-                {overview || !sample ? alt : 'Sýnismynd · ' + sample.title}
+                {overview || !caption ? alt : (sample ? 'Sýnismynd · ' : '') + caption.title}
               </p>
               <button type="button" className={viewerAction} ref={closeButton} onClick={() => dialog.current?.close()}>
                 Loka <InventoryIcon name="close" className="size-6" />
@@ -352,7 +353,7 @@ export default function CarGallery({ images, alt, overlay, colour }: {
                     height: `min(${zoom * 100}cqh, ${zoom * 100 / aspect}cqw)`,
                   } : undefined}>
                   <Photo
-                    key={current} src={images[current]} alt={sample?.title ?? `${alt} — mynd ${current + 1}`}
+                    key={current} src={images[current]} alt={caption?.title ?? `${alt} — mynd ${current + 1}`}
                     label={`${zoomed ? 'Minnka' : 'Stækka'} mynd ${current + 1} af ${count}: ${alt}`}
                     sizes={zoomed ? '200vw' : '100vw'} zoomed={zoomed} onClick={toggleZoom}
                     onReady={image => {

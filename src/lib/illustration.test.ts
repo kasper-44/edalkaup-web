@@ -1,12 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { illustration, illustrationPreview, listingImage } from './illustration'
+import { illustration, illustrationPreview, listingImage, photoCaption } from './illustration'
+import captions from './photoCaptions.json'
+import { fetchImageSize } from './imageSize'
 import sources from './illustrations.json'
 import { SITE_ORIGIN } from './site'
 import { listingDocumentTitle } from './listingSeo'
 import { adaptCar } from './adaptPublicCar'
 import { preparePublicRows } from './publicRows'
+
+test('real car photos keep their own captions, size and cover without a sample badge', async () => {
+  for (const [path, details] of Object.entries(captions)) {
+    const src = SITE_ORIGIN + path
+    assert.equal(illustration(src), null)
+    assert.equal(illustrationPreview(src), null)
+    assert.deepEqual(photoCaption(path), details)
+    assert.deepEqual(photoCaption(src), details)
+    assert.equal(photoCaption('https://elsewhere.invalid' + path), null)
+    assert.ok(details.title && details.label && readFileSync('public' + path).length > 0)
+    const actual = await fetchImageSize(src)
+    assert.ok(actual && actual.width > 0 && actual.height > 0)
+    assert.deepEqual(await fetchImageSize(path), actual)
+  }
+})
 
 test('sample labels and credits are restricted to exact published files', () => {
   const path = Object.keys(sources)[0]

@@ -1,4 +1,5 @@
 import sources from './illustrations.json'
+import captions from './photoCaptions.json'
 import { SITE_ORIGIN } from './site'
 
 function localPath(src: string) {
@@ -12,6 +13,15 @@ export function illustration(src?: string | null) {
   const path = localPath(src)
   if (!Object.hasOwn(sources, path)) return null
   return { path, ...sources[path as keyof typeof sources] }
+}
+
+// Real vehicle photos may have captions too. A caption never makes a photo
+// a sample and is bound to its exact file, even if a gallery is reordered.
+export function photoCaption(src?: string | null) {
+  if (typeof src !== 'string' || !src) return null
+  const path = localPath(src)
+  if (Object.hasOwn(captions, path)) return captions[path as keyof typeof captions]
+  return illustration(path)
 }
 
 export function listingImage(src: string) {
