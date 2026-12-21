@@ -1,5 +1,6 @@
 import { readCatalogFacts } from '@/lib/catalogFacts'
 import { listingImage } from '@/lib/illustration'
+import { vehicleTitle } from '@/lib/listingSeo'
 import { publicCarSlug } from '@/lib/carPath'
 import { priceReduction } from '@/lib/priceReduction'
 import { withVatFlag } from '@/lib/priceVat'
@@ -11,11 +12,10 @@ export function adaptCar(row: any) {
   const car = withVatFlag(row)
   const reduction = priceReduction(car)
   const youtubeVideoId = readYoutubeVideoId(car.youtube_url)
-  const vinMatch = car.description_is?.match(/VIN: (.+)/)?.[1]?.split('\n')[0] || ''
   return {
     id: car.id,
     slug: publicCarSlug(car),
-    title: car.title || '',
+    title: car.title ? vehicleTitle(car) : '',
     make: car.make,
     model: car.model,
     year: car.year,
@@ -43,7 +43,6 @@ export function adaptCar(row: any) {
     bodyType: car.body_type || 'Ótilgreint',
     doors: car.doors || 0,
     seats: car.seats || 0,
-    vin: car.vin || vinMatch,
     status: isInTransit(car) ? ('in-transit' as const) : ('available' as const),
     expectedArrival: typeof car.expected_arrival === 'string' ? car.expected_arrival : '',
     featured: false,

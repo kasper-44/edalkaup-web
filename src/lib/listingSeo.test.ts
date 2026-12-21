@@ -129,8 +129,8 @@ const poisoned = {
 const carLd = carJsonLd(poisoned, slug)
 const serialized = jsonLdScript(carLd)
 assert.equal(carLd.name, '2023 Ineos Grenadier')
-assert.equal(serialized.includes('SHOULDNOTAPPEARVIN123'), true)
-assert.equal(carLd.vehicleIdentificationNumber, 'SHOULDNOTAPPEARVIN123')
+assert.equal(serialized.includes('SHOULDNOTAPPEARVIN123'), false)
+assert.equal('vehicleIdentificationNumber' in carLd, false)
 assert.equal(carLd.url, 'https://www.edalkaup.is/bilar/' + slug)
 assert.equal(carLd.itemCondition, 'https://schema.org/UsedCondition')
 const offer = carLd.offers as { price: number; seller: Record<string, string> }
@@ -159,7 +159,7 @@ const rich = carJsonLd(
 )
 assert.equal(rich.vehicleTransmission, 'Sjálfskipting')
 assert.equal(rich.numberOfDoors, 5)
-assert.equal(rich.vehicleIdentificationNumber, 'SALLAAA146A123456')
+assert.equal('vehicleIdentificationNumber' in rich, false)
 assert.deepEqual(rich.vehicleEngine, { '@type': 'EngineSpecification', name: '3.0 dísel', fuelType: 'Dísel' })
 assert.equal('availability' in (rich.offers as object), false)
 

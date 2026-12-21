@@ -257,7 +257,7 @@ export default function CarGallery({ images, alt, overlay, colour }: {
       {adjacent.map(index => (
         <Image key={index} src={images[index]} alt="" width={1} height={1} sizes={open ? '100vw' : mainSizes} loading="eager" fetchPriority="low" aria-hidden="true" className="pointer-events-none absolute size-px opacity-0" />
       ))}
-      <div ref={frame} {...touch} className="showroom-gallery relative aspect-[4/3] sm:aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
+      <div ref={frame} {...touch} className="showroom-gallery relative aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
         {overlay}
         <Photo
           key={selected} src={images[selected]} alt={illustration(images[selected])?.title ?? `${alt} — mynd ${selected + 1}`} sizes={mainSizes}
@@ -281,19 +281,24 @@ export default function CarGallery({ images, alt, overlay, colour }: {
           </span>
           <button type="button" aria-label="Fyrri mynd" onClick={() => choose(previous)}><Chevron direction="left" /></button>
           <button type="button" aria-label="Næsta mynd" onClick={() => choose(next)}><Chevron direction="right" /></button>
-          <span className="sr-only" role="status">Mynd {selected + 1} af {count}</span>
+          <span className="sr-only" role="status">Mynd {selected + 1} af {count} {illustration(images[selected])?.label}</span>
         </div>
       )}
 
       {many && (
-        <div ref={rail} role="group" aria-label="Velja mynd" className="relative mt-2 hidden gap-2 overflow-x-auto py-1 lg:flex">
+        <div ref={rail} role="group" aria-label="Velja mynd" className="relative flex gap-1.5 overflow-x-auto overscroll-x-contain bg-[#09131d] px-2 pb-2 lg:mt-2 lg:gap-2 lg:bg-transparent lg:px-0 lg:py-1">
           {images.map((image, index) => (
             <button
-              key={index} type="button" aria-label={`Sýna mynd ${index + 1}`} aria-pressed={index === selected}
+              key={index} type="button" aria-label={[`Sýna mynd ${index + 1}`, illustration(image)?.label].filter(Boolean).join(' · ')} aria-pressed={index === selected}
               ref={index === selected ? selectedThumb : undefined} tabIndex={index === selected ? 0 : -1} onClick={() => choose(index)}
-              className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 border-transparent focus-visible:-outline-offset-4 aria-pressed:border-accent-dark dark:aria-pressed:border-accent"
+              className="relative h-14 w-[5.25rem] shrink-0 overflow-hidden rounded-lg border-2 border-transparent focus-visible:-outline-offset-4 aria-pressed:border-accent lg:h-16 lg:w-24"
             >
-              <Image src={image} alt="" width={96} height={64} className="size-full object-cover" />
+              <Image src={image} alt="" width={96} height={64} fetchPriority="low" className="size-full object-cover" />
+              {illustration(image)?.label && (
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent pt-2 pb-0.5 text-[11px] font-semibold leading-tight text-white">
+                  {illustration(image)?.label}
+                </span>
+              )}
             </button>
           ))}
         </div>

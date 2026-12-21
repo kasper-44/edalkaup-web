@@ -1,6 +1,8 @@
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { illustration } from './illustration'
+import { SITE_ORIGIN } from './site'
+import reviewed from './reviewedPhotos.json'
 
 export type ImageSize = { width: number; height: number }
 
@@ -93,6 +95,10 @@ const cachedImageSize = unstable_cache(readImageSize, ['image-size'], {
 })
 
 export const fetchImageSize = cache(async (url: string): Promise<ImageSize | null> => {
+  if (url.startsWith(SITE_ORIGIN + '/images/bilar/myndir/')) {
+    const dimensions = (reviewed.local as Record<string, number[]>)[url.slice(SITE_ORIGIN.length)]
+    return dimensions ? valid(dimensions[0], dimensions[1]) : null
+  }
   const sample = illustration(url)
   return sample ? { width: sample.width, height: sample.height } : cachedImageSize(url)
 })

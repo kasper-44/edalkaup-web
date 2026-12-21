@@ -1,72 +1,362 @@
 {
-  "/images/bilar/volvo-ex90.jpg": {
-    "author": "Alexander Migl",
-    "title": "Volvo EX90 á IAA 2025, séður að framan",
-    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_IAA_2025_DSC_1520_(cropped).jpg",
-    "width": 1280,
-    "height": 758
-  },
-  "/images/bilar/volvo-ex90-innretting.jpg": {
-    "author": "Damian B Oh",
-    "title": "Mælaborð og framsæti í Volvo EX90 Ultra",
-    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Ultra_SPA2_Dawn_(1).jpg",
-    "width": 1280,
-    "height": 960
-  },
-  "/images/bilar/volvo-ex90-aftan.jpg": {
-    "author": "Damian B Oh",
-    "title": "Volvo EX90 Twin Motor Performance Ultra, séður að aftan",
-    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(10).jpg",
-    "width": 1280,
-    "height": 960
-  },
-  "/images/bilar/volvo-ex90-framljos.jpg": {
-    "author": "Damian B Oh",
-    "title": "Framljós á Volvo EX90 Twin Motor Performance Ultra",
-    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(12).jpg",
-    "width": 1280,
-    "height": 960
-  },
-  "/images/bilar/kia-ev9.jpg": {
+  "/images/bilar/kia-ev9-01-6a541e80.webp": {
+    "source": "https://commons.wikimedia.org/wiki/File:2024_Kia_EV9,_front_11.15.24.jpg",
     "author": "Kevauto",
     "title": "Kia EV9 2024, séður að framan",
-    "source": "https://commons.wikimedia.org/wiki/File:2024_Kia_EV9,_front_11.15.24.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Að framan",
     "width": 1280,
-    "height": 732
+    "height": 732,
+    "edited": true,
+    "group": "kia-ev9"
   },
-  "/images/bilar/kia-ev9-innretting.jpg": {
+  "/images/bilar/kia-ev9-02-9b10078b.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_Earth_MV1_Light_Gray_(18).jpg",
     "author": "Damian B Oh",
-    "title": "Mælaborð og stýri í Kia EV9 Earth",
-    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_Earth_MV1_Light_Gray_(1).jpg",
+    "title": "Þriggja sæta bekkur í annarri sætaröð Kia EV9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Aftursæti",
     "width": 1280,
-    "height": 960
+    "height": 960,
+    "edited": false,
+    "group": "kia-ev9"
   },
-  "/images/bilar/kia-ev9-aftan.jpg": {
+  "/images/bilar/kia-ev9-03-a5cf2000.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:2023_Kia_EV9_interior.png",
+    "author": "Car and Driver España",
+    "title": "Mælaborð og stýri í Kia EV9",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "Mælaborð",
+    "width": 1280,
+    "height": 720,
+    "edited": false,
+    "group": "kia-ev9"
+  },
+  "/images/bilar/kia-ev9-04-299b3849.webp": {
+    "source": "https://commons.wikimedia.org/wiki/File:2024_Kia_EV9,_rear_11.15.24.jpg",
     "author": "Kevauto",
     "title": "Kia EV9 2024, séður að aftan",
-    "source": "https://commons.wikimedia.org/wiki/File:2024_Kia_EV9,_rear_11.15.24.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Að aftan",
     "width": 1280,
-    "height": 737
+    "height": 737,
+    "edited": true,
+    "group": "kia-ev9"
   },
-  "/images/bilar/hyundai-ioniq-9.jpg": {
-    "author": "Elise240SX",
-    "title": "Hyundai IONIQ 9 Preferred AWD+ Ultimate Calligraphy 2026, séður að framan",
-    "source": "https://commons.wikimedia.org/wiki/File:2026_Hyundai_IONIQ_9_Preferred_AWD%2B_Ultimate_Calligraphy_Package_in_Celadon_Grey,_front_right,_2025-09-07.jpg",
-    "width": 1280,
-    "height": 719
-  },
-  "/images/bilar/hyundai-ioniq-9-innretting.jpg": {
+  "/images/bilar/kia-ev9-05-5c25654f.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_Earth_MV1_Light_Gray_(13).jpg",
     "author": "Damian B Oh",
-    "title": "Mælaborð í Hyundai IONIQ 9 Calligraphy",
-    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_Calligraphy_ME1_Black_One-tone_(1).jpg",
+    "title": "Framsæti í Kia EV9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Framsæti",
     "width": 1280,
-    "height": 960
+    "height": 960,
+    "edited": false,
+    "group": "kia-ev9"
   },
-  "/images/bilar/hyundai-ioniq-9-aftan.jpg": {
-    "author": "Elise240SX",
-    "title": "Hyundai IONIQ 9 Preferred AWD+ Ultimate Calligraphy 2026, séður að aftan",
-    "source": "https://commons.wikimedia.org/wiki/File:2026_Hyundai_IONIQ_9_Preferred_AWD%2B_Ultimate_Calligraphy_Package_in_Celadon_Grey,_rear_right,_2025-09-07.jpg",
+  "/images/bilar/kia-ev9-06-31cf8a65.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_Land_AWD_(2024)_(53625134390).jpg",
+    "author": "Charles from Port Chester, New York",
+    "title": "Kia EV9 Land AWD séður skáhallt að framan",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "label": "Land AWD",
     "width": 1280,
-    "height": 726
+    "height": 960,
+    "edited": false,
+    "group": "kia-ev9"
+  },
+  "/images/bilar/kia-ev9-07-cc66fd69.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_Earth_MV1_Light_Gray_(16).jpg",
+    "author": "Damian B Oh",
+    "title": "Stýri og mælaborð í Kia EV9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Stýri",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "kia-ev9"
+  },
+  "/images/bilar/kia-ev9-08-92c24ec9.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_Earth_MV1_Light_Gray_(17).jpg",
+    "author": "Damian B Oh",
+    "title": "Miðstokkur á milli framsæta Kia EV9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Miðstokkur",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "kia-ev9"
+  },
+  "/images/bilar/kia-ev9-09-8a4a1108.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_MV1_Dark_Gray_Black_Interior_(20).jpg",
+    "author": "Damian B Oh",
+    "title": "Stjórntæki fyrir loftstillingu í lofti Kia EV9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Hitastýring",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "kia-ev9"
+  },
+  "/images/bilar/kia-ev9-10-052f34c9.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_MV1_Iceberg_Green_(13).jpg",
+    "author": "Damian B Oh",
+    "title": "Framljós á Kia EV9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Framljós",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "kia-ev9"
+  },
+  "/images/bilar/volvo-ex90-01-3708576b.webp": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_IAA_2025_DSC_1520_(cropped).jpg",
+    "author": "Alexander Migl",
+    "title": "Volvo EX90 á IAA 2025, séður að framan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Að framan",
+    "width": 1280,
+    "height": 758,
+    "edited": true,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-02-f6b17721.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Auto_Zuerich_2024_DSC_6759.jpg",
+    "author": "Alexander-93",
+    "title": "Mælaborð og miðstokkur",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Innanrými",
+    "width": 1600,
+    "height": 1070,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-03-157f6da6.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(10).jpg",
+    "author": "Damian B Oh",
+    "title": "Volvo EX90 að aftan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Að aftan",
+    "width": 1600,
+    "height": 1200,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-04-9f63a86b.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Auto_Zuerich_2024_DSC_6757.jpg",
+    "author": "Alexander-93",
+    "title": "Ökumannssæti, stýri og miðskjár",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Framsæti",
+    "width": 1600,
+    "height": 1070,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-05-b7dcbe2e.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(4).jpg",
+    "author": "Damian B Oh",
+    "title": "Volvo EX90 frá hægri framhlið",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Frá hlið",
+    "width": 1600,
+    "height": 1200,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-06-fe18c202.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Ultra_SPA2_Dawn_(15).jpg",
+    "author": "Damian B Oh",
+    "title": "Hitastýring fyrir farþega í aftursæti",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Hitastýring",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-07-6db88080.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Ultra_SPA2_Dawn_(12).jpg",
+    "author": "Damian B Oh",
+    "title": "Bowers & Wilkins hátalari í hurð",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Hljóðkerfi",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-08-5b74f298.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(11).jpg",
+    "author": "Damian B Oh",
+    "title": "Volvo-merkið og myndavél að framan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Myndavél",
+    "width": 1600,
+    "height": 1200,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-09-91df2fbd.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Ultra_SPA2_Dawn_(11).jpg",
+    "author": "Damian B Oh",
+    "title": "Hljóðstýring í miðstokki",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Miðstokkur",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/volvo-ex90-10-c1b060fa.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(12).jpg",
+    "author": "Damian B Oh",
+    "title": "Framljós Volvo EX90",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "label": "Framljós",
+    "width": 1600,
+    "height": 1200,
+    "edited": false,
+    "group": "volvo-ex90"
+  },
+  "/images/bilar/hyundai-ioniq-9-01-b14a0d35.webp": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Ioniq_9_Automesse_Ludwigsburg_2025_DSC_2549.jpg",
+    "author": "Alexander Migl",
+    "title": "Svartur Hyundai IONIQ 9 að framan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Að framan",
+    "width": 1280,
+    "height": 827,
+    "edited": true,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-02-3a871fd6.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Ioniq_9_IAA_2025_DSC_2438.jpg",
+    "author": "Alexander Migl",
+    "title": "Ökumannsrými og mælaborð í Hyundai IONIQ 9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Innanrými",
+    "width": 1280,
+    "height": 856,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-03-fae738de.webp": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Ioniq_9_Automesse_Ludwigsburg_2025_DSC_2637.jpg",
+    "author": "Alexander Migl",
+    "title": "Svartur Hyundai IONIQ 9 að aftan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Að aftan",
+    "width": 1280,
+    "height": 846,
+    "edited": true,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-04-3ccd7035.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_Calligraphy_ME1_Black_One-tone_(19).jpg",
+    "author": "Damian B Oh",
+    "title": "Hitastýring fyrir aftursæti í Hyundai IONIQ 9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Hitastýring",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-05-b767deff.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_Calligraphy_ME1_Dark_Teal_Light_Gray_Two-tone_(14).jpg",
+    "author": "Damian B Oh",
+    "title": "Stjórntæki miðstöðvar og skjár í Hyundai IONIQ 9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Mælaborð",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-06-d20138cd.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_Calligraphy_ME1_Dark_Teal_Light_Gray_Two-tone_(15).jpg",
+    "author": "Damian B Oh",
+    "title": "Miðstokkur og glasahaldarar í Hyundai IONIQ 9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Miðstokkur",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-07-c9cfcb90.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_Calligraphy_ME1_Black_One-tone_(20).jpg",
+    "author": "Damian B Oh",
+    "title": "Afturhurð í Hyundai IONIQ 9 að innan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Afturhurð",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-08-f5452e33.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_Calligraphy_ME1_Black_One-tone_(18).jpg",
+    "author": "Damian B Oh",
+    "title": "Sílsalisti og sætisstillingar í Hyundai IONIQ 9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Sætisstilling",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-09-b79aebe0.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_AWD_Calligraphy_ME1_Celadon_Gray_Metallic_(44).jpg",
+    "author": "Damian B Oh",
+    "title": "Framljós Hyundai IONIQ 9 í nærmynd",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Framljós",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
+  },
+  "/images/bilar/hyundai-ioniq-9-10-e8df52c9.jpg": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_AWD_Calligraphy_ME1_Celadon_Gray_Metallic_(47).jpg",
+    "author": "Damian B Oh",
+    "title": "Hurðarhúnn Hyundai IONIQ 9 í nærmynd",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "Hurðarhúnn",
+    "width": 1280,
+    "height": 960,
+    "edited": false,
+    "group": "hyundai-ioniq-9"
   }
 }

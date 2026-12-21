@@ -20,7 +20,7 @@ async function loadPublicRows(): Promise<any[]> {
   return preparePublicRows(data || [])
 }
 
-const loadPublicRowsCached = unstable_cache(loadPublicRows, ['public-live-cars'], {
+const loadPublicRowsCached = unstable_cache(loadPublicRows, ['public-live-cars', 'reviewed-gallery-v1'], {
   revalidate: PUBLIC_CATALOG_REVALIDATE,
   tags: ['public-cars'],
 })

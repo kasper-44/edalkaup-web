@@ -18,7 +18,7 @@ test('sample labels and credits are restricted to exact published files', () => 
   assert.equal(listingImage('https://seller.is/photo.jpg'), 'https://seller.is/photo.jpg')
 })
 
-test('every sample has its source, local JPEG and labelled social preview for any gallery order', () => {
+test('every sample has its source, licence, local photo and labelled social preview for any gallery order', () => {
   for (const [path, photo] of Object.entries(sources)) {
     const url = SITE_ORIGIN + path
     assert.equal(listingImage(url), path)
@@ -26,14 +26,17 @@ test('every sample has its source, local JPEG and labelled social preview for an
     assert.deepEqual(illustration(path), illustration(url))
     assert.match(photo.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
     assert.ok(photo.title && photo.author && photo.width > 0 && photo.height > 0)
+    assert.match(photo.licenseUrl, /^https:\/\/creativecommons\.org\/licenses\//)
+    assert.ok(photo.license && photo.label)
     const card = illustrationPreview(url)!
     assert.match(card.alt, /^Sýnismynd/)
     assert.equal(card.width, 1200)
     assert.equal(card.height, 630)
     assert.ok(card.url.startsWith(SITE_ORIGIN + '/images/bilar/'))
-    for (const file of [path, new URL(card.url).pathname]) {
-      assert.equal(readFileSync('public' + file).readUInt16BE(0), 0xffd8)
-    }
+    const file = readFileSync('public' + path)
+    if (path.endsWith('.webp')) assert.equal(file.toString('ascii', 8, 12), 'WEBP')
+    else assert.equal(file.readUInt16BE(0), 0xffd8)
+    assert.equal(readFileSync('public' + new URL(card.url).pathname).readUInt16BE(0), 0xffd8)
   }
 })
 

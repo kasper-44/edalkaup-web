@@ -287,15 +287,24 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
             <section className="space-y-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               <h2 className="font-semibold text-gray-950 dark:text-white">Sýnismyndir</h2>
               <p>Sýnismyndirnar sýna aðra bíla af sömu gerð. Litur og búnaður geta verið mismunandi.</p>
-              <p>
-                {credits.map((photo, index) => photo && (
-                  <a key={index} href={photo.source} rel="noreferrer" title={photo.title}
-                    className="mr-4 inline-flex min-h-8 items-center underline underline-offset-4">
-                    Mynd {index + 1} © {photo.author}
-                  </a>
-                ))}
-              </p>
-              <p>Wikimedia Commons · <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a> · Stærð aðlöguð að skjá.</p>
+              <details>
+                <summary className="w-fit cursor-pointer py-2 font-semibold underline underline-offset-4">Ljósmyndarar og notkunarleyfi</summary>
+                <p>Wikimedia Commons · Stærð aðlöguð að skjá.</p>
+                {credits.some(photo => photo?.edited) && (
+                  <p>Á merktum myndum hafa númeraplötur eða sölumerkingar verið fjarlægðar með aðstoð gervigreindar. Sama leyfi gildir um breytingarnar.</p>
+                )}
+                <ol className="mt-2 divide-y divide-current/15">
+                  {credits.map((photo, index) => photo && (
+                    <li key={index} className="flex flex-wrap items-center gap-x-2 py-1">
+                      <a href={photo.source} rel="noreferrer" title={photo.title} className="inline-flex min-h-9 items-center underline underline-offset-4">
+                        Mynd {index + 1} © {photo.author}
+                      </a>
+                      <a href={photo.licenseUrl} rel="noreferrer" className="inline-flex min-h-9 items-center underline underline-offset-4">{photo.license}</a>
+                      {photo.edited && <span>· Merkingar fjarlægðar</span>}
+                    </li>
+                  ))}
+                </ol>
+              </details>
             </section>
           )}
           {reviewId && <div id="myndband"><YouTubeReview videoId={reviewId} carName={title} /></div>}
@@ -303,7 +312,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
         <div ref={inquiry} id="fyrirspurn" className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
           <ContactForm carTitle={title} carReference={publicCarReference(car)}
             carPreview={car.images?.[0] ? <InquiryPhoto key={car.images[0]} src={car.images[0]} /> : null}
-            carUrl={listingUrl} carVin={car.vin || undefined} source="bilur" />
+            carUrl={listingUrl} source="bilur" />
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={`https://wa.me/3546992011?text=${encodeURIComponent(`Hæ, ég hef áhuga á ${title}. ${listingUrl}`)}`}

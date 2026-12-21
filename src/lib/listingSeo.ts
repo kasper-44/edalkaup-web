@@ -100,7 +100,7 @@ function presentCount(value: unknown): number | null {
  * Some stored titles append the VIN in brackets. Public copy must not show it.
  * The title field itself is left unchanged in the database.
  */
-function withoutEmbeddedVin(title: string, vin?: string | null): string {
+export function withoutEmbeddedVin(title: string, vin?: string | null): string {
   let out = title
   const token = typeof vin === 'string' ? vin.trim() : ''
   if (token.length >= 8) {
@@ -318,8 +318,6 @@ export function carJsonLd(car: ListingCar, slug: string) {
   if (km != null && km > 0) jsonLd.itemCondition = 'https://schema.org/UsedCondition'
   if (colour) jsonLd.color = colour
   // VIN stays off the visible spec list. Emit it in structured data only when the row has one.
-  const vin = presentText(car.vin)
-  if (vin) jsonLd.vehicleIdentificationNumber = vin
   if (km != null && km > 0) {
     jsonLd.mileageFromOdometer = { '@type': 'QuantitativeValue', value: km, unitCode: 'KMT' }
   }
