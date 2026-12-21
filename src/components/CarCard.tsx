@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import InventoryPhoto from '@/components/InventoryPhoto'
 import Link from 'next/link'
+import IntentLink, { ListingProgress } from '@/components/IntentLink'
 import { type Car, formatMileage, formatPrice } from '@/data/cars'
 import { driveKey, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
 import { cardFact } from '@/lib/catalogFacts'
@@ -16,13 +17,15 @@ import LiveDot from '@/components/LiveDot'
 interface CarCardProps {
   car: Car
   priority?: boolean
+  eagerLink?: boolean
   actions?: ReactNode
   /** Only the inventory route supplies a view setting. Other grids use wider slots. */
   compact?: boolean | 'mobile'
   includeVat?: boolean
 }
 
-export default function CarCard({ car, priority = false, actions, compact, includeVat = false }: CarCardProps) {
+export default function CarCard({ car, priority = false, eagerLink = true, actions, compact, includeVat = false }: CarCardProps) {
+  const CardLink = eagerLink ? Link : IntentLink
   const inventory = compact !== undefined
   // Render one card and one photo. CSS selects the initial phone layout
   // before hydration, without a second request or a jump on first paint.
@@ -56,7 +59,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
   return (
     <article className="dealer-card flex h-full flex-col overflow-hidden transition-shadow hover:shadow-[0_12px_32px_rgba(10,15,28,.12)]">
       {/* Use the visible label, including the status, specs and both price lines. */}
-      <Link href={'/bilar/' + car.slug} className={'group flex flex-1 focus-visible:-outline-offset-4 ' + frame}>
+      <CardLink href={'/bilar/' + car.slug} className={'group flex flex-1 focus-visible:-outline-offset-4 ' + frame}>
         <div className={'relative aspect-[16/10] overflow-hidden bg-gray-100 dark:bg-navy-700 ' + imageSlot}>
           <InventoryPhoto
             src={car.images[0]} alt="" priority={priority}
@@ -77,6 +80,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
             </span>
           )}
           </div>}
+          <ListingProgress />
         </div>
         <div className={'flex min-w-0 flex-1 flex-col ' + (mobile ? 'sm:px-4 sm:pt-4 sm:pb-3.5' : compact ? '' : 'px-4 pt-4 pb-3.5')}>
           {compact && ribbons.length > 0 && (
@@ -119,7 +123,7 @@ export default function CarCard({ car, priority = false, actions, compact, inclu
               : 'text-slate-600 dark:text-slate-300')}>{estimateLabel}</p>}
           </div>
         </div>
-      </Link>
+      </CardLink>
       {actions && <div className="showroom-card-actions flex border-t border-black/10 dark:border-white/10">{actions}</div>}
     </article>
   )

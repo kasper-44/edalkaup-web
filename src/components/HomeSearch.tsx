@@ -29,7 +29,7 @@ export default function HomeSearch({ cars, makes }: { cars: Car[]; makes: string
       </div>
       <div className="dealer-container relative">
         <div className="showroom-dock">
-          <HomeSearchForm rows={cars.map(homeSearchRow)}>
+          <HomeSearchForm rows={cars.map(homeSearchRow)} controls={<>
             <label htmlFor="home-make">
               Framleiðandi
               <span className="showroom-control">
@@ -41,8 +41,7 @@ export default function HomeSearch({ cars, makes }: { cars: Car[]; makes: string
               </span>
             </label>
             <HomeBudget offerEstimate={cars.some(car => estimatedVatTotal(car) !== null)} />
-          </HomeSearchForm>
-          <div className="showroom-hints">
+          </>}>
             {links.length > 0 && <nav aria-label="Vinsælar leitir">
               {links.map(link => (
                 <Link key={link.href} href={link.href} prefetch={false}>
@@ -53,7 +52,7 @@ export default function HomeSearch({ cars, makes }: { cars: Car[]; makes: string
               ))}
             </nav>}
             <p id="home-price-hint">Leitin miðast við auglýst verð. VSK bætist við þar sem stendur <span className="whitespace-nowrap">„+ VSK“.</span></p>
-          </div>
+          </HomeSearchForm>
         </div>
       </div>
     </section>

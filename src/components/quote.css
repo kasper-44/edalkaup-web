@@ -1,0 +1,85 @@
+/* The same request can run in a narrow partner frame or on its own page. */
+[data-request] {
+  --panel: #0b1c2f;
+  --glow: #224563;
+  --action: #ffc451;
+  --label: #18476f;
+  --pad: clamp(12px,4vw,20px);
+}
+[data-request=edalpartar] {
+  --panel: #042123;
+  --glow: #164c4d;
+  --action: #ffcd76;
+  --label: #105255;
+}
+[data-request] .dealer-card { border-radius: 14px; box-shadow: none; }
+[data-request] form.dealer-card { padding: var(--pad); }
+[data-request] .request-title {
+  margin: calc(-1px - var(--pad)) calc(-1px - var(--pad)) 14px;
+  padding: 15px var(--pad);
+  background: radial-gradient(ellipse at 100% 100%, var(--glow),transparent 95%),var(--panel);
+  color: white;
+  border-radius: 14px 14px 0 0;
+}
+[data-request] .request-title h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: clamp(1rem,5.6vw,1.25rem);
+  letter-spacing: -.035em;
+}
+[data-request] .request-title h3::before {
+  content: "";
+  flex: 0 0 18px;
+  height: 15px;
+  transform: skew(-24deg);
+  background: linear-gradient(var(--action) 0 23%,transparent 23% 38%,var(--action) 38% 62%,transparent 62% 77%,var(--action) 77%);
+  margin-inline: 3px;
+}
+[data-request] .request-title p { line-height: 1.42; color: #f1f6fa; }
+[data-request] .request-title p:last-child { color: #c6d9e6; font-size: .8125rem; margin-top: 4px; }
+[data-request] .request-message { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 44px; margin-top: -10px; }
+@media (min-width: 326px) and (max-width: 460px) {
+  [data-request] form > .grid { grid-template-columns: minmax(0, 1.3fr) minmax(127px, 1fr); }
+}
+[data-request] .request-message label { margin: 0; }
+[data-request] .request-message button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--label);
+  font-size: .875rem;
+  font-weight: 650;
+  text-underline-offset: .22em;
+  text-decoration: underline;
+}
+.dark [data-request] .request-message button { color: var(--action); }
+[data-request] :is(input,textarea) {
+  border-color: #8b9ca8;
+  padding: 11px 12px;
+  line-height: 1.42;
+}
+[data-request] textarea { line-height: 1.5; padding-block: 6px; }
+[data-request] :is(input,textarea)::placeholder { color: #576571; }
+.dark [data-request] :is(input,textarea)::placeholder { color: #bdcbd6; }
+[data-request] :is(input,textarea):focus { border-color: var(--label); outline: 2px solid var(--label); outline-offset: 1px; box-shadow: none; }
+.dark [data-request] :is(input,textarea):focus { outline-color: var(--action); }
+[data-request] .dealer-button {
+  color: #0b161d;
+  min-height: 52px;
+  background: linear-gradient(110deg,#ffe1a5,var(--action));
+  border: 0;
+  border-radius: 9px;
+  padding: 14px 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  gap: 16px;
+}
+[data-request] .dealer-button:hover { filter: brightness(1.04); }
+[data-request] .dealer-button:disabled { filter: saturate(.25); }
+@media (forced-colors: active) {
+  [data-request] .dealer-button { border: 1px solid ButtonText; }
+}

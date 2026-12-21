@@ -3,6 +3,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { emptyQuote, updateQuote, quoteBrands, readQuoteDraft, type QuoteBrand } from '@/lib/quoteBrand'
 import ContactForm from './ContactForm'
+import MessageSize from './MessageSize'
+import './quote.css'
 
 export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
   const info = quoteBrands[brand]
@@ -66,7 +68,7 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} ref={wrapper} lang="is"
+    <main id="main-content" tabIndex={-1} ref={wrapper} lang="is" data-request={brand}
       className={mode === 'standalone' ? 'mx-auto max-w-xl px-4 py-8 sm:py-14' : 'w-full py-1'}>
       {mode === 'waiting' ? (
         <p className="p-4 text-sm">Hleð eyðublaði… <noscript>Virkjaðu JavaScript eða hringdu í <a href="tel:+3546992011">699 2011</a>.</noscript></p>
@@ -92,6 +94,7 @@ export default function QuoteForm({ brand }: { brand: QuoteBrand }) {
               value: draft.value,
               change: value => { if (!completed.current) dispatch({ type: 'edit', value }) },
               needsReview: draft.incoming !== null,
+              messageControl: fieldId => <MessageSize fieldId={fieldId} message={draft.value} />,
             }}
             onAccepted={confirm} />
           {mode === 'standalone' && (

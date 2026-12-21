@@ -29,13 +29,15 @@ export default function InquiryModal() {
 
   useEffect(() => {
     const onOpen = (event: Event) => {
+      if (!dialogRef.current) return
+      event.preventDefault()
       const detail: unknown = event instanceof CustomEvent ? event.detail : null
       const prefill: InquiryPrefill | null = detail && typeof detail === 'object' &&
         'message' in detail && typeof detail.message === 'string' && detail.message.trim() && detail.message.length <= 4000
-        ? { message: detail.message, source: 'source' in detail && detail.source === 'eldri_auglysing' ? 'eldri_auglysing' : 'samanburdur' }
+        ? { message: detail.message, source: 'source' in detail && (detail.source === 'gluggi' || detail.source === 'eldri_auglysing') ? detail.source : 'samanburdur' }
         : null
       setPending(null)
-      // A new comparison must never silently discard an edited note.
+      // A different vehicle or comparison must never silently discard an edited note.
       if (sent) {
         setRevision(n => n + 1)
         setSent(false)
@@ -76,6 +78,7 @@ export default function InquiryModal() {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={pending ? 'review-draft' : undefined}
       className="m-auto w-[95vw] max-w-lg rounded-2xl border-0 max-h-[calc(100svh-2rem)] overflow-y-auto bg-transparent p-0 text-inherit backdrop:bg-black/60"
       onClose={() => setOpen(false)}
       onClick={(event) => {
@@ -94,11 +97,11 @@ export default function InquiryModal() {
     >
       <div className="relative">
         {pending && (
-          <div className="bg-slate-100 p-4 pr-14 text-sm text-gray-900 dark:bg-navy-700 dark:text-white" role="status">
+          <div id="review-draft" tabIndex={-1} className="bg-slate-100 p-4 pr-14 text-sm text-gray-900 dark:bg-navy-700 dark:text-white" role="status">
             <p>Þú átt ókláruð skilaboð. Viltu nota nýja fyrirspurn í stað þeirra?</p>
             <div className="mt-1 flex flex-wrap gap-x-4">
-              <button type="button" className="min-h-11 font-semibold underline" onClick={() => apply(pending)}>Nota nýja fyrirspurn</button>
               <button type="button" className="min-h-11 font-semibold underline" onClick={() => setPending(null)}>Halda fyrri texta</button>
+              <button type="button" className="min-h-11 font-semibold underline" onClick={() => apply(pending)}>Nota nýja fyrirspurn</button>
             </div>
           </div>
         )}
@@ -116,9 +119,9 @@ export default function InquiryModal() {
           variant="compact"
           key={revision}
           source={source}
-          draft={{ value: message, change: setMessage }}
+          draft={{ value: message, change: setMessage, needsReview: pending !== null }}
           onAccepted={() => { setSent(true); setPending(null) }}
-          heading={source === 'samanburdur' ? 'Spyrja um valda bíla' : source === 'eldri_auglysing' ? 'Leita að sambærilegum bíl' : 'Sendu okkur fyrirspurn'}
+          heading={source === 'samanburdur' ? 'Spyrja um valda bíla' : source === 'eldri_auglysing' ? 'Leita að sambærilegum bíl' : initial ? 'Fyrirspurn um bíl' : 'Sendu okkur fyrirspurn'}
           headingId={titleId}
           reserveCorner
         />

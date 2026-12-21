@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import type { Car } from '@/data/cars'
 import ArrowIcon from '@/components/ArrowIcon'
+import AvailabilityInquiry from '@/components/AvailabilityInquiry'
 import CarCard from '@/components/CarCard'
 import FilterSidebar, { MobileFilters, NumberInput, VatPriceBasis } from '@/components/FilterSidebar'
 import ComparisonDialog from '@/components/ComparisonDialog'
@@ -44,15 +45,18 @@ function EmptyResults({ cars, filters, savedOnly, scoped, onChange, showAll }: {
   onChange: (filters: InventoryFilters) => void
   showAll: () => void
 }) {
-  const recoveries = recoveryFilters(cars, filters)
+  const searching = !savedOnly && !scoped && cars.length > 0
+  // With just one filter, dropping it and clearing filters are the same action.
+  const single = searching && activeInventoryFilters(filters).length === 1
+  const recoveries = single ? [] : recoveryFilters(cars, filters)
   return (
-    <div className="rounded-xl border border-black/10 bg-white px-5 py-8 text-center sm:p-10 dark:border-white/10 dark:bg-navy-800">
-      <h2 className="text-xl font-bold">{savedOnly ? 'Engir vistaðir bílar fundust' : 'Engir bílar passa við leitina'}</h2>
-      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+    <div className="rounded-xl border border-black/10 bg-white p-4 text-center sm:p-10 dark:border-white/10 dark:bg-navy-800">
+      <h2 className="text-lg font-bold min-[360px]:text-xl">{savedOnly ? 'Engir vistaðir bílar fundust' : 'Engir bílar passa við leitina'}</h2>
+      {!single && <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-slate-300">
         {!cars.length
           ? savedOnly ? 'Veldu hjartað á bíl sem þér líst á til að vista hann hér.' : 'Engir bílar eru auglýstir hér í augnablikinu. Hafðu samband til að spyrja um framboð.'
           : recoveries.length ? 'Prófaðu að sleppa einni síu og halda hinum.' : 'Prófaðu að breyta leitarorðinu eða hreinsa síurnar.'}
-      </p>
+      </p>}
       {recoveries.length > 0 && (
         <div className="mt-4 flex flex-col items-center gap-2">
           {recoveries.map(({ key, label, count }) => (
@@ -63,12 +67,14 @@ function EmptyResults({ cars, filters, savedOnly, scoped, onChange, showAll }: {
           ))}
         </div>
       )}
-      <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm font-semibold">
-        {cars.length > 0 && <button type="button" onClick={() => onChange(EMPTY_FILTERS)} className="rounded-lg bg-accent px-4 py-3 text-navy-900">Hreinsa síur</button>}
+      <div className="mt-4 flex flex-wrap justify-center gap-2 text-[13px] font-semibold min-[390px]:text-sm sm:gap-3">
+        {cars.length > 0 && <button type="button" onClick={() => onChange(EMPTY_FILTERS)} className="rounded-lg bg-accent px-2 py-3 text-navy-900 min-[410px]:px-4">Hreinsa<span className="max-[359px]:sr-only"> síur</span></button>}
         {scoped
           ? <Link href="/bilar" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Allir bílar</Link>
           : savedOnly && <button type="button" onClick={showAll} className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Sýna alla bíla</button>}
-        <Link href="/hafa-samband" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Spyrja um framboð</Link>
+        {searching
+          ? <AvailabilityInquiry filters={filters} className="rounded-lg border border-black/15 px-2 py-3 min-[410px]:px-4 dark:border-white/15" />
+          : <Link href="/hafa-samband" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Spyrja um framboð</Link>}
       </div>
     </div>
   )
@@ -220,7 +226,7 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
           {intro && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-200 sm:text-base">{intro}</p>}
 
           <nav ref={categoryNav} aria-label="Bílaflokkar" className="-mx-4 mt-1 flex gap-5 overflow-x-auto px-4 [scrollbar-width:none] sm:mt-3 sm:gap-7 lg:flex-wrap lg:gap-y-0">
-            <Link href={'/bilar' + (scoped ? categoryQuery : '')} prefetch={categoryQuery ? false : null}
+            <Link href={'/bilar' + (scoped ? categoryQuery : '')} prefetch={!scoped || categoryQuery ? false : null}
               onClick={() => { if (!scoped) reset() }} aria-current={!scoped && !savedOnly ? 'page' : undefined} className={categoryClass}>
               <span>Allir<span className="max-sm:sr-only"> bílar</span></span>
             </Link>
@@ -230,7 +236,7 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
               const count = !scoped ? categoryPool.filter(category.matches).length : null
               const brief = phoneLabels[category.slug]
               return (
-                <Link key={category.slug} href={href + categoryQuery} prefetch={categoryQuery ? false : null}
+                <Link key={category.slug} href={href + categoryQuery} prefetch={pathname === href || categoryQuery ? false : null}
                   aria-current={pathname === href ? 'page' : undefined} className={categoryClass}>
                   {brief ? <>
                     <span className="sm:hidden">{brief}{category.slug === 'jeppar' && <span className="max-[359px]:sr-only"> / SUV</span>}</span>
@@ -333,7 +339,7 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
                   const isSaved = saved.includes(car.id)
                   const picked = selected.includes(car.slug)
                   return (
-                    <CarCard key={car.id} car={car} priority={index === 0} compact={compact} includeVat={includeVat} actions={<>
+                    <CarCard key={car.id} car={car} priority={index === 0} eagerLink={index < 2} compact={compact} includeVat={includeVat} actions={<>
                       <button type="button" aria-pressed={isSaved} aria-label={(isSaved ? 'Fjarlægja úr vistuðum: ' : 'Vista: ') + vehicleTitle(car)}
                         onClick={() => toggle(car.id)} className={actionClass}>
                         <InventoryIcon name="heart" filled={isSaved} />{isSaved ? 'Vistaður' : 'Vista'}

@@ -9,7 +9,7 @@ export default async function FeaturedCars({ cars, cover }: { cars: Car[]; cover
   if (!listings.length) return <p className="text-gray-600 dark:text-slate-300 py-6">Engir bílar til sýnis í augnablikinu. Skoðaðu síðuna aftur síðar eða hafðu samband um auglýstan bíl.</p>
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {listings.map(car => <CarCard key={car.id} car={car} />)}
+      {listings.map((car, index) => <CarCard key={car.id} car={car} eagerLink={index === 0} />)}
     </div>
   )
 }

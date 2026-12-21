@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { homeSearchRow } from '@/lib/homeInventory'
 import { carCount, filterCars, parseInventoryFilters, type InventoryFilters } from '@/lib/inventory'
 import ArrowIcon from './ArrowIcon'
+import AvailabilityInquiry from './AvailabilityInquiry'
 import InventoryIcon from './InventoryIcon'
 
 type SearchRow = ReturnType<typeof homeSearchRow>
@@ -27,7 +28,7 @@ function readSearch(form: HTMLFormElement) {
   return parseInventoryFilters({ make, q, maxPrice, includeVat: maxPrice.trim() ? value('includeVat') : '' })
 }
 
-export default function HomeSearchForm({ rows, children }: { rows: SearchRow[]; children: ReactNode }) {
+export default function HomeSearchForm({ rows, controls, children }: { rows: SearchRow[]; controls: ReactNode; children: ReactNode }) {
   const form = useRef<HTMLFormElement>(null)
   const [filters, setFilters] = useState<InventoryFilters | null>(null)
   const cars = useMemo(() => rows.map(unpackSearchRow), [rows])
@@ -43,7 +44,7 @@ export default function HomeSearchForm({ rows, children }: { rows: SearchRow[]; 
   return (
     <form ref={form} action="/bilar" method="get" role="search" aria-label="Leita að bíl" data-searching={filters ? '' : undefined}
       onChange={event => setFilters(readSearch(event.currentTarget))}>
-      {children}
+      {controls}
       <div className="showroom-submit">
         <label htmlFor="home-query" className="showroom-query">
           Gerð eða árgerð
@@ -54,15 +55,22 @@ export default function HomeSearchForm({ rows, children }: { rows: SearchRow[]; 
           </span>
         </label>
         <div className="showroom-find">
-          <p id="home-preview" role="status" aria-atomic="true" className={count === 0 ? 'showroom-no-match' : 'sr-only'}>
-            {count === 0 ? <>0 bílar fundust<span className="sr-only">. Valdar síur fylgja með á leitarsíðuna.</span></>
-              : count !== null && carCount(count)}
-          </p>
           <button type="submit" className="showroom-primary" aria-describedby={count === 0 ? 'home-preview' : undefined}>
             {count === null ? 'Leita' : count === 0 ? 'Breyta síum' : 'Sjá ' + carCount(count, true)}
             <ArrowIcon direction="right" className="size-5 max-sm:hidden" />
           </button>
         </div>
+      </div>
+      <div className="showroom-hints">
+        <div className={count === 0 ? 'showroom-no-match' : 'sr-only'}>
+          <p id="home-preview" role="status" aria-atomic="true">
+            {count === 0 ? <>0 bílar<span className="max-[359px]:sr-only"> fundust</span><span className="sr-only">. Valdar síur fylgja með á leitarsíðuna.</span></>
+              : count !== null && carCount(count)}
+          </p>
+          {count === 0 && filters && <AvailabilityInquiry filters={filters}
+            className="underline underline-offset-4 hover:text-white" />}
+        </div>
+        {children}
       </div>
     </form>
   )

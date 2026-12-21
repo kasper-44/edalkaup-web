@@ -19,7 +19,12 @@ interface ContactFormProps {
   heading?: string
   headingId?: string
   reserveCorner?: boolean
-  draft?: { value: string; change: (message: string) => void; needsReview?: boolean }
+  draft?: {
+    value: string
+    change: (message: string) => void
+    needsReview?: boolean
+    messageControl?: (fieldId: string) => React.ReactNode
+  }
   onAccepted?: () => void
 }
 
@@ -175,16 +180,16 @@ export default function ContactForm({
   return (
     <form action="/api/contact" method="post" onSubmit={handleSubmit} onInput={markStarted} aria-busy={sending} aria-labelledby={nameId}
       className={`dealer-card ${compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-7 space-y-4'}`}>
-      <div>
+      <div className={quote ? 'request-title' : undefined}>
         <Heading id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}${carReference ? ' flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1' : ''}`}>
           {title}
           {carReference && <span className="text-sm font-semibold tracking-normal text-slate-600 tabular-nums dark:text-slate-300">{carReference}</span>}
         </Heading>
-        {quote && <p className="mt-2 text-sm leading-relaxed">Eðalkaup tekur við beiðninni. Staðfesta þarf verð og framboð. Beiðnin er óbindandi.</p>}
+        {quote && <p className="mt-2 text-sm leading-relaxed">Eðalkaup kannar verð og framboð. Beiðnin er óbindandi.</p>}
         {carTitle && <p className="mt-1.5 text-base font-semibold text-accent-dark dark:text-accent">{carTitle}</p>}
-        <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">Við svörum á opnunartíma, mán.–fös. kl. 9–17.</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">{quote ? 'Við svörum mán.–fös. kl. 9–17.' : 'Við svörum á opnunartíma, mán.–fös. kl. 9–17.'}</p>
       </div>
-      <div className={'grid gap-3 ' + (source === 'samband' ? 'min-[375px]:grid-cols-2' : quote ? 'min-[450px]:grid-cols-2' : 'sm:grid-cols-2')}>
+      <div className={'grid gap-3 ' + (source === 'samband' ? 'min-[375px]:grid-cols-2' : quote ? 'min-[326px]:grid-cols-2' : 'sm:grid-cols-2')}>
         <div>
           <label htmlFor={formId + '-name'} className={labelClass}>Nafn</label>
           <input id={formId + '-name'} name="name" readOnly={sending} type="text" required autoComplete="name" maxLength={120}
@@ -202,7 +207,12 @@ export default function ContactForm({
           placeholder="nafn@example.com" onInvalid={e => validate(e.currentTarget)} onInput={e => validate(e.currentTarget)} />
       </div>
       <div>
-        <label htmlFor={formId + '-message'} className={labelClass}>Skilaboð</label>
+        {draft?.messageControl ? (
+          <div className="request-message">
+            <label htmlFor={formId + '-message'} className={labelClass}>Skilaboð</label>
+            {draft.messageControl(formId + '-message')}
+          </div>
+        ) : <label htmlFor={formId + '-message'} className={labelClass}>Skilaboð</label>}
         <textarea id={formId + '-message'} name="message" readOnly={sending} maxLength={maxMessageLength} rows={quote || source === 'samanburdur' ? 7 : compact ? 3 : 4} required
           value={message}
           onChange={e => setMessage(e.currentTarget.value)}
