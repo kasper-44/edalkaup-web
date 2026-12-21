@@ -1,83 +1,119 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { track } from '@vercel/analytics'
 import ArrowIcon from '@/components/ArrowIcon'
 import InventoryPhoto from '@/components/InventoryPhoto'
 import { openInquiryModal } from '@/lib/goToInquiry'
-import { alternativeIntent, groups, recommendCards, type AlternativeCard } from '@/lib/alternativeGroup'
+import { alternativeIntent, groups, recommendCards, sameFamily, type AlternativeCard } from '@/lib/alternativeGroup'
+import styles from './not-found.module.css'
+
+type Suggestions = { key: string; rows: AlternativeCard[]; failed?: boolean }
+
+function isCard(card: AlternativeCard) {
+  return card && typeof card.slug === 'string' && /^[a-z0-9-]+-[a-f0-9]{6}$/.test(card.slug)
+    && typeof card.title === 'string' && typeof card.image === 'string' && /^https:\/\/[a-z0-9.-]+\//i.test(card.image)
+    && typeof card.specs === 'string' && typeof card.price === 'string' && card.price.trim()
+}
 
 export default function MissingCar() {
-  const pathname = usePathname()
-  const { model, group } = alternativeIntent(pathname)
-  const [options, setOptions] = useState<{ key: string; rows: AlternativeCard[] } | null>(null)
-  const key = group + model
+  const path = usePathname().replace(/\/$/, '')
+  const { model, group } = alternativeIntent(path)
+  // A cached category can briefly outlive a listing. Never link back to that vehicle.
+  const missingId = path.slice(-7)
+  const key = model + missingId
+  const [options, setOptions] = useState<Suggestions | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (!model) return
     const controller = new AbortController()
-    fetch('/api/valkostir/' + group, { signal: controller.signal })
-      .then(response => response.ok ? response.json() : [])
-      .then(cars => {
-        if (!controller.signal.aborted && Array.isArray(cars)) {
-          setOptions({ key, rows: recommendCards(cars, model) })
-        }
+    const timeout = window.setTimeout(() => controller.abort(), 8000)
+    let current = true
+    fetch('/api/valkostir/' + group, { signal: controller.signal, referrerPolicy: 'no-referrer' })
+      .then(response => response.ok ? response.json() : null)
+      .then(cards => {
+        if (!Array.isArray(cards)) throw new Error()
+        const live = cards.filter(isCard).filter(car => !car.slug.endsWith(missingId))
+        if (current) setOptions({ key, rows: recommendCards(live, model) })
       })
-      .catch(() => { /* The catalogue link and inquiry are independent of suggestions. */ })
-    return () => controller.abort()
-  }, [group, model, key])
-  const rows = options?.key === key ? options.rows : []
+      .catch(() => { if (current) setOptions({ key, rows: [], failed: true }) })
+      .finally(() => window.clearTimeout(timeout))
+    return () => {
+      current = false
+      controller.abort()
+      window.clearTimeout(timeout)
+    }
+  }, [group, model, missingId, key, attempt])
+
+  const result = options?.key === key ? options : null
+  const rows = result?.rows ?? []
+  const exact = rows.length > 0 && sameFamily(rows[0], model)
   const record = (action: 'browse' | 'alternative' | 'ask') => {
     try { track('listing_recovery', { action, group }) } catch { /* Always let the shopper continue. */ }
   }
-  function ask() {
-    record('ask')
-    openInquiryModal({
-      source: 'eldri_auglysing',
-      message: model
-        ? 'Góðan dag. Ég var að skoða eldri auglýsingu fyrir ' + model + '. Ég hef áhuga á sambærilegum bíl.'
-        : 'Góðan dag. Ég fann ekki auglýsinguna sem ég leitaði að. Getið þið hjálpað mér að finna sambærilegan bíl?',
-    })
-  }
+
   return (
-    <section className="site-offset min-h-[75vh] bg-gray-50 dark:bg-navy-900">
-      <div className="dealer-container py-8 sm:py-14">
-        <p className="dealer-eyebrow text-accent-dark dark:text-accent">Eðalkaup · Bílar</p>
-        <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-5xl">Auglýsingin fannst ekki</h1>
-        <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-          {model ? 'Ertu að leita að bíl eins og ' + model + '? ' : ''}
-          Skoðaðu bíla sem eru til sölu núna eða spurðu okkur um sambærilegan bíl.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link className="dealer-button" href="/bilar" onClick={() => record('browse')}>Sjá alla bíla <ArrowIcon /></Link>
-          <button className="dealer-button dealer-button-outline" onClick={ask} type="button">Spyrja um svipaðan bíl</button>
-        </div>
-        {(group !== 'allir' || rows.length > 0) && (
-          <div className="mt-8 border-t border-black/10 pt-6 dark:border-white/15">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-bold tracking-tight">{groups[group]}</h2>
-              {group !== 'allir' && <Link className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4"
-                onClick={() => record('browse')} href={'/bilar/flokkur/' + group}>{rows.length ? 'Sjá fleiri' : 'Skoða flokk'} <ArrowIcon /></Link>}
-            </div>
-            <div className="grid gap-3 lg:grid-cols-3">
-              {rows.map((car, i) => (
-                <Link key={car.slug} href={'/bilar/' + car.slug} prefetch={false} onClick={() => record('alternative')}
-                  className="dealer-card group flex overflow-hidden lg:flex-col">
-                  <div className="relative w-1/3 shrink-0 bg-slate-200 lg:aspect-[16/10] lg:w-full">
-                    <InventoryPhoto src={car.image} alt={car.title} sizes="(min-width:1024px) 390px, 33vw"
-                      priority={i === 0} className="object-cover transition-transform group-hover:scale-[1.02]" />
-                  </div>
-                  <div className="p-3 sm:p-4">
-                    <h3 className="font-bold leading-snug group-hover:underline">{car.title}</h3>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{car.specs}</p>
-                    <p className="mt-2 font-bold">{car.price}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
+    <section className={'site-offset ' + styles.page} aria-labelledby="recovery-title">
+      <div className={'showroom-inventory-head ' + styles.hero}>
+        <div className="dealer-container">
+          <p id="recovery-status" className="showroom-eyebrow">{model ? 'Auglýsingin fannst ekki' : 'Eðalkaup · Bílar'}</p>
+          <h1 id="recovery-title" className={styles.title} aria-describedby={model ? 'recovery-status' : undefined}>
+            {model ? <>Leitarðu að <span>{model}?</span></> : 'Auglýsingin fannst ekki'}
+          </h1>
+          <p className={styles.intro}>{model ? 'Við getum kannað framboð á þessari gerð eða sambærilegum bíl.' : 'Leitarðu að ákveðnum bíl? Við getum kannað framboð fyrir þig.'}</p>
+          <div className={styles.actions}>
+            <a href="/hafa-samband" aria-haspopup="dialog" referrerPolicy="no-referrer" className={'showroom-primary ' + styles.ask}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return
+                record('ask')
+                if (openInquiryModal(model ? { source: 'eldri_auglysing', message: 'Ég er að leita að ' + model + '.' } : undefined)) {
+                  event.preventDefault()
+                }
+              }}>
+              {model ? 'Spyrja um þessa gerð' : 'Fá aðstoð við leitina'} <ArrowIcon />
+            </a>
+            <a href="/bilar" referrerPolicy="no-referrer" onClick={() => record('browse')} className={styles.link}>
+              Allir bílar <ArrowIcon direction="right" />
+            </a>
           </div>
+        </div>
+      </div>
+      <div className={'dealer-container ' + styles.content}>
+        {group !== 'allir' && (
+          <section aria-labelledby="alternatives-title">
+            <div className={styles.head}>
+              <h2 id="alternatives-title">{exact ? 'Sama gerð' : 'Aðrir kostir'}</h2>
+              <a href={'/bilar/flokkur/' + group} referrerPolicy="no-referrer" onClick={() => record('browse')} className={styles.link}>
+                Allir {group === 'jeppar' ? 'jeppar' : groups[group].toLowerCase()} <ArrowIcon direction="right" />
+              </a>
+            </div>
+            <div role="status" className={rows.length ? 'sr-only' : styles.notice}>
+              {!result ? 'Sæki auglýsingar…' : result.failed ? 'Ekki tókst að sækja auglýsingar.'
+                : rows.length ? rows.length === 1 ? 'Ein auglýsing' : rows.length + ' auglýsingar'
+                : 'Engar sambærilegar auglýsingar fundust.'}
+            </div>
+            {result?.failed && <button type="button" className={styles.link}
+              onClick={() => { setOptions(null); setAttempt(n => n + 1) }}>Reyna aftur</button>}
+            {rows.length > 0 && <div className={styles.grid}>
+              {rows.map((car, i) => (
+                <a key={car.slug} href={'/bilar/' + car.slug} referrerPolicy="no-referrer" onClick={() => record('alternative')}
+                  className={'dealer-card ' + styles.card}>
+                  <div className={styles.photo}>
+                    <InventoryPhoto src={car.image} alt="" sizes={rows.length === 3 ? '(min-width:1024px) 390px, 40vw' : '(min-width:1024px) 600px, 40vw'}
+                      priority={i === 0} className="object-cover" />
+                  </div>
+                  <div className={styles.detail}>
+                    <h3>{car.title}</h3>
+                    <p>{car.specs}</p>
+                    <div className={styles.price}>{car.price} <ArrowIcon /></div>
+                  </div>
+                </a>
+              ))}
+            </div>}
+          </section>
         )}
-        <Link className="mt-6 inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4" href="/hafa-samband">Hafa samband <ArrowIcon /></Link>
+        <a href="/hafa-samband" className={styles.link} referrerPolicy="no-referrer">Hafa samband <ArrowIcon /></a>
       </div>
     </section>
   )

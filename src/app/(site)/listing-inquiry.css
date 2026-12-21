@@ -1,0 +1,61 @@
+/* A dedicated contact header identifies the exact ad even after the gallery scrolls out. */
+.listing-inquiry {
+  container-type: inline-size;
+  --pad: clamp(14px,4vw,22px);
+  padding: var(--pad);
+  border-radius: 15px;
+}
+.listing-inquiry > :not(:last-child) { margin-block-end: 13px; }
+.listing-inquiry > .listing-question {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  row-gap: 4px;
+  color: white;
+  background: linear-gradient(110deg,#192a3c,#0c1721);
+  border-radius: 15px 15px 0 0;
+  padding: 16px var(--pad);
+  margin: calc(-1px - var(--pad)) calc(-1px - var(--pad)) 16px;
+}
+@container (min-width: 19rem) {
+  .listing-question:has(.inquiry-photo) {
+    grid-template-columns: clamp(76px, 24cqi, 108px) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+}
+@container (width < 19rem) {
+  .listing-question .inquiry-photo { display: none; }
+}
+.inquiry-photo {
+  position: relative;
+  display: block;
+  grid-row: span 3;
+  align-self: center;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 8px;
+  overflow: hidden;
+  outline: 1px solid #ffffff26;
+  background-color: #080d13;
+}
+.inquiry-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.listing-question h3 { color: #ffda92; column-gap: 9px; font-size: .88rem; letter-spacing: 0; }
+.listing-question h3 span { color: #c4d1dc; font-size: .78rem; }
+.listing-question p { text-wrap: pretty; font-size: 1.12rem; letter-spacing: -.025em; color: white; line-height: 1.24; margin: 0; font-weight: 750; }
+.listing-question p:last-child { font-size: .8rem; line-height: 1.45; font-weight: 500; color: #c4d1dc; letter-spacing: 0; }
+@container (min-width: 17.75rem) {
+  .listing-inquiry > .grid { grid-template-columns: minmax(0, 1.35fr) minmax(122px, 1fr); }
+}
+.listing-inquiry :is(input,textarea) { border-color: #8596a7; padding: 10px 12px; }
+.listing-inquiry :is(input,textarea):focus { outline: 2px solid #144871; outline-offset: 2px; box-shadow: none; }
+.dark .listing-inquiry :is(input,textarea):focus { outline-color: #ffd481; }
+.listing-inquiry .dealer-button { min-height: 50px; padding: 13px 20px; gap: 15px; }
+@container (15.75rem <= width < 17.75rem) {
+  .listing-inquiry > .grid { grid-template-columns: minmax(0, 1fr) 7.125rem; gap: 9px; }
+  .listing-inquiry .grid label { font-size: .8125rem; }
+  .listing-inquiry .grid input { padding-inline: 9px; }
+}
+@container (width < 17.75rem) {
+  .listing-inquiry > :not(:last-child) { margin-block-end: 10px; }
+  .listing-inquiry > .listing-question { padding-block: 13px; }
+  .listing-inquiry textarea { height: 82px; }
+}

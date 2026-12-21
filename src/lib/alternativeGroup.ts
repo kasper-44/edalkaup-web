@@ -48,7 +48,27 @@ export function alternativeIntent(path: string): { model: string; group: Alterna
   return { model: '', group: 'allir' }
 }
 
+// These are navigation hints, never inventory. Each link, photo, spec and
+// price must come from the current public category. A short list is fine.
+const electricSUVs = ['Kia EV5', 'Audi Q6 e-tron', 'Volvo EX90', 'Cadillac Vistiq', 'Cadillac Lyriq', 'Tesla Model Y']
+const familySUVs = ['Volvo XC90', 'Toyota Sequoia', 'Cadillac Vistiq', 'Volvo EX90', 'Land Rover Discovery', 'Ford Explorer']
+const pickups = ['Ford F-150', 'Chevrolet Silverado 1500', 'Toyota Tundra', 'GMC Sierra 1500', 'Ram 1500']
+
+export function sameFamily(car: AlternativeCard, family: string) {
+  const name = car.title.replace(/^(?:19|20)\d\d\s+/, '').toLowerCase()
+  return Boolean(family && (name + ' ').startsWith(family.toLowerCase() + ' '))
+}
+
 export function recommendCards(cars: AlternativeCard[], model: string) {
-  const sameModel = (c: AlternativeCard) => Boolean(model && c.title.toLowerCase().includes(model.toLowerCase()))
-  return [...cars].sort((a, b) => Number(sameModel(b)) - Number(sameModel(a))).slice(0, 3)
+  const exact = cars.filter(car => sameFamily(car, model))
+  if (exact.length) return exact.slice(0, 3)
+  // Use comparable model families for these requests. Do not fill a missing
+  // Model Y with an electric van, or a Ram 1500 with a heavy-duty chassis.
+  const peers = [electricSUVs, familySUVs, pickups].find(list => list.includes(model))
+  if (!peers) return []
+  const make = model.split(' ')[0]
+  const priority = (name: string) => Number(name.startsWith(make + ' '))
+  return [...peers].sort((a, b) => priority(b) - priority(a))
+    .flatMap(name => cars.filter(car => sameFamily(car, name)).slice(0, 1))
+    .slice(0, 3)
 }

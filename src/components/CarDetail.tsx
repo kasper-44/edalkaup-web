@@ -6,7 +6,7 @@ import ArrowIcon from '@/components/ArrowIcon'
 import InventoryIcon from '@/components/InventoryIcon'
 import { useSavedCars } from '@/components/useSavedCars'
 import { bodyLabel, brandSlug, driveLabel, estimatedVatTotal, fuelLabel } from '@/lib/inventory'
-import CarGallery from '@/components/CarGallery'
+import CarGallery, { InquiryPhoto } from '@/components/CarGallery'
 import ContactForm from '@/components/ContactForm'
 import CallLink from '@/components/CallLink'
 import ListingRibbons, { StruckPrice } from '@/components/ListingRibbon'
@@ -88,6 +88,9 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
     return () => observer.disconnect()
   }, [])
   const title = vehicleTitle(car)
+  // Split only a matching prefix. The advertised title may contain more than the trim field.
+  const model = presentText([car.make, car.model].join(' ')) || ''
+  const variant = model && title.startsWith(model + ' ') ? title.slice(model.length + 1) : ''
   const reviewId = readYoutubeVideoId(car.youtube_url)
   const inTransit = isInTransit(car)
   const ribbons = listingRibbonKinds(car)
@@ -105,10 +108,10 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
   const paragraphs = vehicleParagraphs(car.description_is)
   const savedThis = saved.includes(car.id)
   const km = mileageKm(car.mileage_km)
-  const fuel = fuelLabel(car.fuel_type || '')
+  const fuel = fuelLabel(presentText(car.fuel_type) || '')
   const electric = fuel === 'Rafmagn' || fuel === 'Tengiltvinn'
   const facts = [
-    { label: 'Árgerð', value: car.year?.toString() || 'Ótilgreint' },
+    { label: 'Árgerð', value: Number.isInteger(car.year) && car.year > 0 ? String(car.year) : 'Ótilgreint' },
     { label: 'Akstur', value: km !== null && km >= 0 ? formatIskNumber(km) + ' km' : 'Ótilgreint' },
     { label: 'Orkugjafi', value: fuel },
   ]
@@ -118,27 +121,32 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
   const battery = { label: 'Rafhlaða', value: quantity(car.battery_kwh, 'kWh') }
   const towing = { label: 'Dráttargeta', value: quantity(car.towing_kg, 'kg') }
   const power = { label: 'Afl', value: quantity(car.horsepower_hp, 'hö') }
+  const exterior = { label: 'Ytri litur', value: presentText(displayExteriorColour(car)) }
   const seatCount = Number.isInteger(car.seats) ? quantity(car.seats) : null
   // Keep seats in the same position across listings. Power and stated range
   // share the next row on EVs when both are supplied.
   const extra = (electric ? [power, range, drive, battery, towing] : [drive, range, towing, battery, power])
     .filter(item => item.value)
+  // When the second row would have two unknowns, use the listed colour
+  // across both cells. Missing seats and drive stay explicit in the full specs.
+  const showColour = !seatCount && !extra.length && exterior.value
   if (!extra.length) extra.push({ ...drive, value: 'Óskráð' })
   const expanded = electric && extra.length > 2
   extra.push(gearbox)
-  const highlights = [
+  const highlights = showColour ? [...facts, exterior, gearbox] : [
     ...facts, { label: 'Sæti', value: seatCount ?? 'Óskráð' },
     ...extra.slice(0, expanded ? 4 : 2),
   ]
   const specs = [
     { label: 'Framleiðandi', value: car.make },
-    { label: 'Gerð', value: car.model },
-    { label: 'Útgáfa', value: car.trim },
+    { label: 'Gerð', value: title === model || variant ? null : car.model },
+    { label: 'Útgáfa', value: car.trim && (variant === car.trim || variant.startsWith(car.trim + ' ')) ? null : car.trim },
     { label: 'Tegund', value: bodyLabel(car.body_type || '') },
     ...facts, gearbox,
-    drive, { label: 'Fjöldi sæta', value: seatCount ?? 'Óskráður' },
+    { ...drive, value: drive.value ?? 'Óskráð' },
+    { label: 'Fjöldi sæta', value: seatCount ?? 'Óskráður' },
     { label: 'Dyr', value: quantity(car.doors) },
-    { label: 'Ytri litur', value: displayExteriorColour(car) },
+    exterior,
     { label: 'Innri litur', value: car.interior_colour },
     { label: 'Vél', value: car.engine },
     battery, power, range, towing,
@@ -159,8 +167,55 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
             )}
           </div>
 
-          <div className="mx-auto w-full min-w-0 max-w-3xl px-4 pt-2 [overflow-wrap:anywhere] sm:px-6 lg:max-w-none lg:px-0 lg:pt-0">
-            <div className="showroom-listing-tools mb-2 flex flex-wrap items-center justify-between gap-x-2">
+          <div className="mx-auto w-full min-w-0 max-w-3xl px-4 pt-4 [overflow-wrap:anywhere] sm:px-6 lg:max-w-none lg:px-0 lg:pt-0">
+            <h1 className="text-[clamp(1.875rem,8.8vw,2.625rem)] leading-[1.06] font-bold tracking-[-.05em] text-balance">
+              {variant ? (
+                <>{model} <span className="mt-1 block text-[1.0625rem] leading-tight font-medium tracking-[-.015em] text-slate-200 sm:text-xl">{variant}</span></>
+              ) : title}
+            </h1>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+              <div>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <StruckPrice
+                    current={car.price_isk}
+                    previous={reduction.previousPrice}
+                    reduced={reduction.reduced}
+                    className="text-[clamp(1.65rem,7vw,2rem)] leading-tight font-bold tracking-[-.04em] text-accent-light"
+                    previousClassName="text-lg font-medium text-slate-300 line-through decoration-2"
+                    emptyLabel="Verð óákveðið"
+                  />
+                  {vatSubtitle && <span className="text-base font-semibold whitespace-nowrap text-slate-200">{vatSubtitle}</span>}
+                </div>
+                {vatSubtitle && (
+                  <p className="mt-0.5 text-sm text-slate-300">
+                    <span className={estimate === null ? undefined : 'sr-only'}>{vatSubtitle === '+ VSK' ? 'Virðisaukaskattur bætist við verðið.' : 'Virðisaukaskattur er innifalinn.'}</span>
+                    {estimate !== null && (
+                      <span className="flex flex-wrap items-baseline gap-x-2 text-[clamp(.8125rem,3.6vw,1rem)] font-medium tracking-[-.01em]">
+                        Áætlað með 24% VSK <strong className="text-[clamp(1.25rem,6.25vw,1.625rem)] leading-tight font-semibold tracking-[-.04em] text-white tabular-nums">{formatIsk(estimate)}</strong>
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+              <div className="text-[.8125rem] font-medium text-slate-200">
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                  Til sölu{supply && ` · ${supply}`}
+                </span>
+                {arrival && <p className="mt-0.5 text-sm text-accent-light">{arrival}</p>}
+              </div>
+            </div>
+
+            <dl className="showroom-highlights mt-3 grid grid-cols-6 border-y border-white/20">
+              {highlights.map((fact, index) => (
+                <div key={fact.label} className={fact === exterior ? 'col-span-4' : index >= 6 ? 'col-span-3' : 'col-span-2'}>
+                  <dt>{fact.label}</dt>
+                  <dd className={fact.value === 'Óskráð' || fact.value === 'Ótilgreint' ? 'font-normal text-slate-300' : 'font-semibold'}>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="showroom-listing-tools mt-1 flex flex-wrap items-center justify-between gap-x-2">
               <nav aria-label="Slóð" className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                 <Link href="/bilar" className="inline-flex min-h-11 items-center gap-1.5 font-medium hover:underline">
                   <ArrowIcon direction="right" className="rotate-180" /> Bílar
@@ -190,44 +245,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
                 Vafrinn leyfir ekki vistun. Val þitt geymist aðeins þar til síðan er endurhlaðin.
               </p>
             )}
-            <h1 className="text-[clamp(1.75rem,3.1vw,2.65rem)] leading-[1.06] font-bold tracking-[-.05em] text-balance">{title}</h1>
-            <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <StruckPrice
-                current={car.price_isk}
-                previous={reduction.previousPrice}
-                reduced={reduction.reduced}
-                className="text-[1.65rem] leading-tight font-bold tracking-[-.04em] text-accent-light sm:text-3xl"
-                previousClassName="text-lg font-medium text-gray-600 line-through decoration-2 dark:text-slate-400"
-                emptyLabel="Verð óákveðið"
-              />
-              {vatSubtitle && <span className="text-base font-semibold whitespace-nowrap text-gray-700 dark:text-slate-200">{vatSubtitle}</span>}
-            </div>
-            {vatSubtitle && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {vatSubtitle === '+ VSK' ? 'Virðisaukaskattur bætist við verðið.' : 'Virðisaukaskattur er innifalinn.'}
-              {estimate !== null && <span className="block font-semibold tabular-nums">Áætlað með 24% VSK {formatIsk(estimate)}</span>}
-            </p>}
-
-            <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-                <svg viewBox="0 0 24 24" className="size-[1.1rem] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                  <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="2.75" />
-                </svg>
-                Til sölu{supply && ` · ${supply}`}
-              </span>
-              <span className="text-xs text-slate-600 dark:text-slate-300">Auglýsing {shortCarId(car.id).toUpperCase()}</span>
-            </div>
-            {arrival && <p className="mb-2 text-sm font-medium text-accent-dark dark:text-accent">{arrival}</p>}
-
-            <dl className={`showroom-highlights grid grid-cols-2 gap-x-5 border-y border-black/10 lg:grid-cols-2 dark:border-white/15 ${expanded ? 'gap-y-1.5 py-2 sm:grid-cols-4' : 'gap-y-3 py-4 sm:grid-cols-3'}`}>
-              {highlights.map(fact => (
-                <div key={fact.label}>
-                  <dt className="text-xs text-slate-600 dark:text-slate-300">{fact.label}</dt>
-                  <dd className="mt-0.5 text-base leading-tight font-semibold tracking-tight tabular-nums">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <nav aria-label="Um bílinn" className="mt-1 flex flex-wrap items-center gap-x-5">
+            <nav aria-label="Um bílinn" className="mt-2 flex flex-wrap items-center gap-x-5">
               {specs.length > 0 && <a className={jump} href="#taekni">Tæknilýsing</a>}
               {paragraphs.length > 0 && <a className={jump} href="#lysing">Lýsing og búnaður</a>}
               {reviewId && <a className={jump} href="#myndband">Myndband</a>}
@@ -243,7 +261,10 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
         <div className="min-w-0 space-y-8">
           {specs.length > 0 && (
             <section id="taekni" aria-labelledby="taekni-heading">
-              <h2 id="taekni-heading" className="mb-2 text-2xl font-bold tracking-[-.035em]">Tæknilegar upplýsingar</h2>
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="taekni-heading" className="text-2xl font-bold tracking-[-.035em]">Tæknilegar upplýsingar</h2>
+                <span className="text-xs text-slate-600 dark:text-slate-300">Auglýsing {shortCarId(car.id).toUpperCase()}</span>
+              </div>
               <dl className="grid gap-x-6 sm:grid-cols-2">
                 {specs.map(spec => (
                   <div key={spec.label} className="flex items-baseline justify-between gap-3 border-b border-black/10 py-3 text-sm dark:border-white/15">
@@ -262,7 +283,9 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
           {reviewId && <div id="myndband"><YouTubeReview videoId={reviewId} carName={title} /></div>}
         </div>
         <div ref={inquiry} id="fyrirspurn" className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
-          <ContactForm carTitle={title} carReference={publicCarReference(car)} carUrl={listingUrl} carVin={car.vin || undefined} source="bilur" />
+          <ContactForm carTitle={title} carReference={publicCarReference(car)}
+            carPreview={car.images?.[0] ? <InquiryPhoto key={car.images[0]} src={car.images[0]} /> : null}
+            carUrl={listingUrl} carVin={car.vin || undefined} source="bilur" />
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={`https://wa.me/3546992011?text=${encodeURIComponent(`Hæ, ég hef áhuga á ${title}. ${listingUrl}`)}`}

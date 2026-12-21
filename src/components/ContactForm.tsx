@@ -10,6 +10,7 @@ import ArrowIcon from '@/components/ArrowIcon'
 
 interface ContactFormProps {
   carTitle?: string
+  carPreview?: React.ReactNode
   /** Display only. Keep the submitted title and the buyer's message unchanged. */
   carReference?: string
   carUrl?: string
@@ -52,7 +53,7 @@ type MarketingWindow = Window & {
 }
 
 export default function ContactForm({
-  carTitle, carReference, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
+  carTitle, carPreview, carReference, carUrl, carVin, variant = 'full', source, heading, headingId, reserveCorner = false, draft, onAccepted,
 }: ContactFormProps) {
   const formId = useId()
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer)
@@ -66,6 +67,7 @@ export default function ContactForm({
   const started = useRef(false)
   const pending = useRef(false)
   const attempt = useRef<{ body: string; id: string } | null>(null)
+  const listing = source === 'bilur'
   const compact = variant === 'compact'
   const Heading = source === 'samband' ? 'h2' : 'h3'
   const title = heading || (carTitle ? 'Spyrja um bílinn' : 'Sendu okkur fyrirspurn')
@@ -179,15 +181,16 @@ export default function ContactForm({
 
   return (
     <form action="/api/contact" method="post" onSubmit={handleSubmit} onInput={markStarted} aria-busy={sending} aria-labelledby={nameId}
-      className={`dealer-card ${compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-7 space-y-4'}`}>
-      <div className={quote ? 'request-title' : undefined}>
+      className={`dealer-card ${listing ? 'listing-inquiry ' : ''}${compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-7 space-y-4'}`}>
+      <div className={quote ? 'request-title' : listing ? 'listing-question' : undefined}>
+        {carPreview}
         <Heading id={nameId} className={`font-bold leading-tight tracking-tight ${compact ? 'text-xl' : 'text-2xl'} ${reserveCorner ? 'pr-10' : ''}${carReference ? ' flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1' : ''}`}>
           {title}
           {carReference && <span className="text-sm font-semibold tracking-normal text-slate-600 tabular-nums dark:text-slate-300">{carReference}</span>}
         </Heading>
         {quote && <p className="mt-2 text-sm leading-relaxed">Eðalkaup kannar verð og framboð. Beiðnin er óbindandi.</p>}
         {carTitle && <p className="mt-1.5 text-base font-semibold text-accent-dark dark:text-accent">{carTitle}</p>}
-        <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">{quote ? 'Við svörum mán.–fös. kl. 9–17.' : 'Við svörum á opnunartíma, mán.–fös. kl. 9–17.'}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-300">{quote || listing ? 'Við svörum mán.–fös. kl. 9–17.' : 'Við svörum á opnunartíma, mán.–fös. kl. 9–17.'}</p>
       </div>
       <div className={'grid gap-3 ' + (source === 'samband' ? 'min-[375px]:grid-cols-2' : quote ? 'min-[326px]:grid-cols-2' : 'sm:grid-cols-2')}>
         <div>
@@ -213,7 +216,7 @@ export default function ContactForm({
             {draft.messageControl(formId + '-message')}
           </div>
         ) : <label htmlFor={formId + '-message'} className={labelClass}>Skilaboð</label>}
-        <textarea id={formId + '-message'} name="message" readOnly={sending} maxLength={maxMessageLength} rows={quote || source === 'samanburdur' ? 7 : compact ? 3 : 4} required
+        <textarea id={formId + '-message'} name="message" readOnly={sending} maxLength={maxMessageLength} rows={quote || source === 'samanburdur' ? 7 : compact || listing ? 3 : 4} required
           value={message}
           onChange={e => setMessage(e.currentTarget.value)}
           ref={node => { if (node && node.validity.customError) validate(node) }}
@@ -221,7 +224,7 @@ export default function ContactForm({
           className={inputClass + ' block min-h-20 resize-y'}
           placeholder={quote ? quote.prompt : 'Skrifaðu skilaboðin þín hér'} />
       </div>
-      <p className="text-xs leading-relaxed text-gray-600 dark:text-slate-300">Við notum upplýsingarnar til að svara fyrirspurninni þinni.</p>
+      <p className="text-xs leading-relaxed text-gray-600 dark:text-slate-300">{listing ? 'Við notum upplýsingarnar til að svara þér.' : 'Við notum upplýsingarnar til að svara fyrirspurninni þinni.'}</p>
       {error && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200">
           <p>{error}</p>

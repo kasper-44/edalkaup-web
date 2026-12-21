@@ -5,7 +5,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import InventoryIcon from '@/components/InventoryIcon'
 
 const mainSizes = '(min-width: 1280px) 720px, (min-width: 1024px) 57vw, 100vw'
-const arrowClass = 'absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-navy-900/80 text-white hover:bg-navy-900 hover:text-accent-light focus-visible:outline-white'
 const viewerAction = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/15 focus-visible:outline-white'
 
 function Chevron({ direction }: { direction: 'left' | 'right' }) {
@@ -251,7 +250,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
       {adjacent.map(index => (
         <Image key={index} src={images[index]} alt="" width={1} height={1} sizes={open ? '100vw' : mainSizes} loading="eager" fetchPriority="low" aria-hidden="true" className="pointer-events-none absolute size-px opacity-0" />
       ))}
-      <div ref={frame} {...touch} className="showroom-gallery relative aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
+      <div ref={frame} {...touch} className="showroom-gallery relative aspect-[4/3] sm:aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
         {overlay}
         <Photo
           key={selected} src={images[selected]} alt={`${alt} — mynd ${selected + 1}`} sizes={mainSizes}
@@ -259,22 +258,20 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
           initial={selected === 0} onClick={() => showGrid(false)}
           onReady={() => ready(selected)}
         />
-        {many && (
-          <>
-            <button type="button" aria-label="Fyrri mynd" onClick={() => choose(previous)} className={arrowClass + ' left-2'}><Chevron direction="left" /></button>
-            <button type="button" aria-label="Næsta mynd" onClick={() => choose(next)} className={arrowClass + ' right-2'}><Chevron direction="right" /></button>
-            <button
-              type="button" aria-haspopup="dialog" onClick={() => showGrid(true)}
-              className="absolute right-2 bottom-1 z-10 flex min-h-11 items-center rounded-lg focus-visible:outline-white"
-            >
-              <span className="inline-flex items-center gap-2 rounded-lg bg-navy-900/85 px-3 py-2 text-xs font-semibold text-white tabular-nums hover:bg-navy-900">
-                <InventoryIcon name="grid" className="size-4" /> Allar myndir <span>{selected + 1}/{count}</span>
-              </span>
-            </button>
-            <span className="sr-only" role="status">Mynd {selected + 1} af {count}</span>
-          </>
-        )}
       </div>
+      {many && (
+        <div className="showroom-photo-controls">
+          <button type="button" aria-haspopup="dialog" onClick={() => showGrid(true)}>
+            <InventoryIcon name="grid" className="size-4" /> Allar myndir <span>{selected + 1}/{count}</span>
+          </button>
+          <span aria-hidden="true" className="mr-2.5 ml-4 grow overflow-hidden rounded bg-white/20">
+            <span className="block h-0.5 bg-accent" style={{ width: `${(selected + 1) / count * 100}%` }} />
+          </span>
+          <button type="button" aria-label="Fyrri mynd" onClick={() => choose(previous)}><Chevron direction="left" /></button>
+          <button type="button" aria-label="Næsta mynd" onClick={() => choose(next)}><Chevron direction="right" /></button>
+          <span className="sr-only" role="status">Mynd {selected + 1} af {count}</span>
+        </div>
+      )}
 
       {many && (
         <div ref={rail} role="group" aria-label="Velja mynd" className="relative mt-2 hidden gap-2 overflow-x-auto py-1 lg:flex">
@@ -358,5 +355,21 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
         )}
       </dialog>
     </div>
+  )
+}
+
+// Reuse the gallery's first image at the same responsive URL. A tiny portrait
+// is hard to recognise in a landscape slot, so leave the title room instead.
+export function InquiryPhoto({ src }: { src: string }) {
+  const [unusable, setUnusable] = useState(false)
+  if (unusable) return null
+  return (
+    <span className="inquiry-photo">
+      <Image src={src} alt="" fill sizes={mainSizes} loading="lazy" fetchPriority="low"
+        onLoad={({ currentTarget: image }) => {
+          if (image.naturalWidth < image.naturalHeight) setUnusable(true)
+        }}
+        onError={() => setUnusable(true)} />
+    </span>
   )
 }
