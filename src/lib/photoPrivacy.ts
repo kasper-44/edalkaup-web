@@ -12,6 +12,9 @@ function key(value: string) {
   return createHash('sha256').update(value).digest('hex')
 }
 
+// Never serve the previous deployment's cached photo set after a new review.
+export const galleryRevision = key(JSON.stringify(reviewed))
+
 export function reviewedImages(originals: string[]) {
   // Use the curated order only while the complete source gallery still
   // matches. Never undo an editor's additions, removals or reordering.

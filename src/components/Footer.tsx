@@ -79,7 +79,8 @@ export default function Footer() {
 
         <div className="mt-12 pt-8 border-t border-black/5 dark:border-white/5 text-center space-y-2">
           <p className="text-xs text-gray-600 dark:text-slate-300">
-            © {new Date().getFullYear()} Eðalkaup. Allur réttur áskilinn.
+            © {new Date().getFullYear()} Eðalkaup. Allur réttur áskilinn.{' '}
+            <NavLink href="/myndrettindi" prefetch={false} className="inline-flex min-h-8 items-center underline underline-offset-2">Myndréttindi</NavLink>
           </p>
           <p className="text-xs text-gray-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
             Engin ábyrgð er veitt gagnvart skaða sem hljótast kann af völdum skorts á upplýsingum eða rangra upplýsinga á vefnum. Með notkun á vefnum samþykkir notandi notkunarskilmála hans.

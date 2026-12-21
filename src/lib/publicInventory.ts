@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { orderByNewestListing } from '@/lib/publicCarOrder'
 import { adaptCar } from '@/lib/adaptPublicCar'
 import { preparePublicRows } from '@/lib/publicRows'
+import { galleryRevision } from '@/lib/photoPrivacy'
 
 /**
  * How long a prerendered public page may serve this inventory before regenerating.
@@ -20,7 +21,7 @@ async function loadPublicRows(): Promise<any[]> {
   return preparePublicRows(data || [])
 }
 
-const loadPublicRowsCached = unstable_cache(loadPublicRows, ['public-live-cars', 'reviewed-gallery-v1'], {
+const loadPublicRowsCached = unstable_cache(loadPublicRows, ['public-live-cars', galleryRevision], {
   revalidate: PUBLIC_CATALOG_REVALIDATE,
   tags: ['public-cars'],
 })

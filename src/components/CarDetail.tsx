@@ -26,7 +26,6 @@ import ShareButtons from '@/components/ShareButtons'
 import { goToInquiry } from '@/lib/goToInquiry'
 import YouTubeReview from '@/components/YouTubeReview'
 import { readYoutubeVideoId } from '@/lib/youtube'
-import { illustration } from '@/lib/illustration'
 
 type DetailCar = ListingCar & PriceReductionInput & VatPriceFields & {
   id: string
@@ -107,7 +106,6 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
   const vatSubtitle = (car.price_isk ?? 0) > 0 ? vatIncludedPriceSubtitle(car) : null
   const estimate = estimatedVatTotal({ price: car.price_isk ?? 0, vatLabel: readVatLabel(car.vat_label ?? car.vatLabel) })
   const paragraphs = vehicleParagraphs(car.description_is)
-  const credits = car.images?.map(illustration) ?? []
   const savedThis = saved.includes(car.id)
   const km = mileageKm(car.mileage_km)
   const fuel = fuelLabel(presentText(car.fuel_type) || '')
@@ -283,30 +281,6 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
             </section>
           )}
           {paragraphs.length > 0 && <VehicleDescription paragraphs={paragraphs} />}
-          {credits.some(Boolean) && (
-            <section className="space-y-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              <h2 className="font-semibold text-gray-950 dark:text-white">Sýnismyndir</h2>
-              <p>Sýnismyndirnar sýna aðra bíla af sömu gerð. Litur og búnaður geta verið mismunandi.</p>
-              <details>
-                <summary className="w-fit cursor-pointer py-2 font-semibold underline underline-offset-4">Ljósmyndarar og notkunarleyfi</summary>
-                <p>Wikimedia Commons · Stærð aðlöguð að skjá.</p>
-                {credits.some(photo => photo?.edited) && (
-                  <p>Á merktum myndum hafa númeraplötur eða sölumerkingar verið fjarlægðar með aðstoð gervigreindar. Sama leyfi gildir um breytingarnar.</p>
-                )}
-                <ol className="mt-2 divide-y divide-current/15">
-                  {credits.map((photo, index) => photo && (
-                    <li key={index} className="flex flex-wrap items-center gap-x-2 py-1">
-                      <a href={photo.source} rel="noreferrer" title={photo.title} className="inline-flex min-h-9 items-center underline underline-offset-4">
-                        Mynd {index + 1} © {photo.author}
-                      </a>
-                      <a href={photo.licenseUrl} rel="noreferrer" className="inline-flex min-h-9 items-center underline underline-offset-4">{photo.license}</a>
-                      {photo.edited && <span>· Merkingar fjarlægðar</span>}
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            </section>
-          )}
           {reviewId && <div id="myndband"><YouTubeReview videoId={reviewId} carName={title} /></div>}
         </div>
         <div ref={inquiry} id="fyrirspurn" className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
