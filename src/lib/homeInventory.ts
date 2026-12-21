@@ -1,5 +1,15 @@
 import type { Car } from '@/data/cars'
 import { filterCars, parseInventoryFilters, sortCars, INVENTORY_CATEGORIES } from './inventory'
+import { vehicleTitle } from './listingSeo'
+
+/** Only the fields used for homepage matching cross the client boundary.
+ * Use the same VIN-cleaned title as the catalogue cards. */
+export function homeSearchRow(car: Car) {
+  return [
+    car.make, car.model, car.trim, vehicleTitle(car), car.year, car.exteriorColor,
+    car.bodyType, car.fuelType, car.transmission, car.drivetrain, car.seats, car.price, car.vatLabel ?? null,
+  ] as const
+}
 
 /**
  * Select real public ads with clear cover photos. Respect the dealer's

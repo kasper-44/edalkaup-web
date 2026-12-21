@@ -115,7 +115,13 @@ function searchTerms(value: string): string[] {
     .replace(/[-‐‑–]/g, '').split(/\s+/).filter(Boolean)
 }
 
-function matchesSearch(car: Car, terms: string[]): boolean {
+// The homepage searches a compact public projection. It has no mileage filter.
+type SearchCar = Pick<Car,
+  'title' | 'make' | 'model' | 'trim' | 'year' | 'exteriorColor' | 'bodyType' | 'fuelType' |
+  'transmission' | 'drivetrain' | 'seats' | 'price' | 'vatLabel'
+> & Partial<Pick<Car, 'mileage'>>
+
+function matchesSearch(car: SearchCar, terms: string[]): boolean {
   if (!terms.length) return true
   const body = bodyLabel(car.bodyType)
   const fuel = fuelLabel(car.fuelType)
@@ -143,11 +149,11 @@ export function estimatedVatTotal(car: Pick<Car, 'price' | 'vatLabel'>): number 
   return car.vatLabel === '+ VSK' && Number.isSafeInteger(car.price) && car.price > 0 ? Math.round(car.price * 124 / 100) : null
 }
 
-function budgetPrice(car: Car, includeVat: boolean) {
+function budgetPrice(car: SearchCar, includeVat: boolean) {
   return includeVat ? (estimatedVatTotal(car) ?? car.price) : car.price
 }
 
-export function filterCars(cars: Car[], filters: InventoryFilters): Car[] {
+export function filterCars<T extends SearchCar>(cars: T[], filters: InventoryFilters): T[] {
   const terms = searchTerms(filters.q)
   return cars.filter((car) => {
     if (!matchesSearch(car, terms)) return false

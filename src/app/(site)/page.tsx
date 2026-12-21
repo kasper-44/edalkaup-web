@@ -33,11 +33,13 @@ export default async function Home() {
     <section className="showroom-stock">
       <div className="dealer-container">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-          <h2 className="text-3xl font-bold tracking-[-.045em] sm:text-4xl">Bílar til sölu</h2>
+          <h2 className="text-3xl font-bold tracking-[-.045em] sm:text-4xl">
+            Bílar til sölu <span className="showroom-stock-scope ml-1 align-middle text-sm font-medium tracking-normal text-slate-600 dark:text-slate-300">Án leitarsía</span>
+          </h2>
           {lowest && (
             <Link href="/bilar?sort=price-low" prefetch={false}
               className="group inline-flex min-h-11 flex-wrap items-center gap-x-2 text-sm font-semibold">
-              <span className="group-hover:underline">Lægsta verð fyrst</span>
+              <span className="group-hover:underline">Lægsta verð allra bíla</span>
               <span className="hidden font-normal text-slate-600 dark:text-slate-300 sm:inline">{vehicleTitle(lowest)}</span>
               <span className="text-accent-dark dark:text-accent-light">{formatIsk(lowest.price)}{lowVat && ' ' + lowVat}</span>
               <ArrowIcon direction="right" />

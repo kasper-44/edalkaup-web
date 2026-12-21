@@ -6,6 +6,11 @@ import { vehicleTitle } from '@/lib/listingSeo'
 // Match the WebSite identifier already used by the Sierra page.
 const websiteId = `${SITE_ORIGIN}#website`
 
+export const showroomPreview = {
+  url: '/images/edalkaup.jpg', type: 'image/jpeg', width: 1200, height: 630,
+  alt: 'Eðalkaup · Finndu þinn næsta bíl. · Bílainnflutningur og bílar til sölu',
+} as const
+
 export function websiteJsonLd() {
   return {
     '@context': 'https://schema.org', '@type': 'WebSite', '@id': websiteId,
@@ -16,8 +21,8 @@ export function websiteJsonLd() {
 export function pageMetadata(title: string, description: string, path: string, index = true): Metadata {
   return {
     title: { absolute: `${title} | Eðalkaup` }, description, alternates: { canonical: path }, robots: { index, follow: true },
-    openGraph: { type: 'website', locale: 'is_IS', siteName: 'Eðalkaup', title: `${title} | Eðalkaup`, description, url: path, images: [{ url: '/opengraph-image', width: 1200, height: 630 }] },
-    twitter: { card: 'summary_large_image', title: `${title} | Eðalkaup`, description, images: ['/opengraph-image'] },
+    openGraph: { type: 'website', locale: 'is_IS', siteName: 'Eðalkaup', title: `${title} | Eðalkaup`, description, url: path, images: [showroomPreview] },
+    twitter: { card: 'summary_large_image', title: `${title} | Eðalkaup`, description, images: [showroomPreview] },
   }
 }
 export function inventoryListJsonLd(cars: Car[], path: string, title: string) {

@@ -3,11 +3,12 @@ import Link from 'next/link'
 import type { Car } from '@/data/cars'
 import { estimatedVatTotal } from '@/lib/inventory'
 import HomeBudget from './HomeBudget'
-import { homeLinks } from '@/lib/homeInventory'
+import HomeSearchForm from './HomeSearchForm'
+import { homeLinks, homeSearchRow } from '@/lib/homeInventory'
 import ArrowIcon from './ArrowIcon'
 import InventoryIcon from './InventoryIcon'
 
-/** Native controls keep every search and shortcut usable without hydration. */
+/** Native GET navigation and shortcuts remain available before hydration. */
 export default function HomeSearch({ cars, makes }: { cars: Car[]; makes: string[] }) {
   const links = homeLinks(cars)
   return (
@@ -28,7 +29,7 @@ export default function HomeSearch({ cars, makes }: { cars: Car[]; makes: string
       </div>
       <div className="dealer-container relative">
         <div className="showroom-dock">
-          <form action="/bilar" method="get" role="search" aria-label="Leita að bíl">
+          <HomeSearchForm rows={cars.map(homeSearchRow)}>
             <label htmlFor="home-make">
               Framleiðandi
               <span className="showroom-control">
@@ -40,18 +41,7 @@ export default function HomeSearch({ cars, makes }: { cars: Car[]; makes: string
               </span>
             </label>
             <HomeBudget offerEstimate={cars.some(car => estimatedVatTotal(car) !== null)} />
-            <label htmlFor="home-query" className="showroom-query">
-              Gerð eða árgerð
-              <span className="showroom-control">
-                <InventoryIcon name="search" className="pointer-events-none absolute left-3 size-5 text-slate-300" />
-                <input type="search" name="q" id="home-query" maxLength={80} enterKeyHint="search"
-                  placeholder="T.d. XC60" autoComplete="off" />
-              </span>
-            </label>
-            <button type="submit" className="showroom-primary">
-              Leita <ArrowIcon direction="right" className="size-5 max-sm:hidden" />
-            </button>
-          </form>
+          </HomeSearchForm>
           <div className="showroom-hints">
             {links.length > 0 && <nav aria-label="Vinsælar leitir">
               {links.map(link => (
