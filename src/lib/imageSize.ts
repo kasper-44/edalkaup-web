@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
+import { illustration } from './illustration'
 
 export type ImageSize = { width: number; height: number }
 
@@ -91,4 +92,7 @@ const cachedImageSize = unstable_cache(readImageSize, ['image-size'], {
   tags: ['public-cars'],
 })
 
-export const fetchImageSize = cache(async (url: string): Promise<ImageSize | null> => cachedImageSize(url))
+export const fetchImageSize = cache(async (url: string): Promise<ImageSize | null> => {
+  const sample = illustration(url)
+  return sample ? { width: sample.width, height: sample.height } : cachedImageSize(url)
+})

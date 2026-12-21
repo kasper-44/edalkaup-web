@@ -1,4 +1,5 @@
 import { listingCopy } from '@/lib/listingCopy'
+import { illustration } from '@/lib/illustration'
 import { vatIncludedPriceSubtitle, withVatFlag, type VatPriceFields } from '@/lib/priceVat'
 import { isInTransit } from '@/lib/transit'
 import { displayExteriorColour } from '@/lib/exteriorColour'
@@ -200,6 +201,7 @@ function listingTitleWithYear(car: ListingCar): string {
 
 export function listingDocumentTitle(car: ListingCar): string {
   const parts = [listingTitleWithYear(car), listingColourPhrase(car), mileagePhrase(car.mileage_km)].filter(Boolean)
+  if (illustration(car.images?.[0])) return parts.join(', ') + ' | ' + DEALER_NAME
   return `${parts.join(', ')} | Til sölu á Íslandi`
 }
 

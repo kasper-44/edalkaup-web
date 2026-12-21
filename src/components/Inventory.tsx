@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import type { Car } from '@/data/cars'
 import ArrowIcon from '@/components/ArrowIcon'
-import { examplePath, findOrderExample } from '@/lib/specialOrder'
 import AvailabilityInquiry from '@/components/AvailabilityInquiry'
 import CarCard from '@/components/CarCard'
 import FilterSidebar, { MobileFilters, NumberInput, VatPriceBasis } from '@/components/FilterSidebar'
@@ -38,14 +37,13 @@ function LocationSync({ onRead }: { onRead: () => void }) {
   return null
 }
 
-function EmptyResults({ cars, filters, savedOnly, scoped, onChange, showAll, orderPath }: {
+function EmptyResults({ cars, filters, savedOnly, scoped, onChange, showAll }: {
   cars: Car[]
   filters: InventoryFilters
   savedOnly: boolean
   scoped: boolean
   onChange: (filters: InventoryFilters) => void
   showAll: () => void
-  orderPath?: string
 }) {
   const searching = !savedOnly && !scoped && cars.length > 0
   // With just one filter, dropping it and clearing filters are the same action.
@@ -53,7 +51,7 @@ function EmptyResults({ cars, filters, savedOnly, scoped, onChange, showAll, ord
   const recoveries = single ? [] : recoveryFilters(cars, filters)
   return (
     <div className="rounded-xl border border-black/10 bg-white p-4 text-center sm:p-10 dark:border-white/10 dark:bg-navy-800">
-      <h2 className="text-lg font-bold min-[360px]:text-xl">{savedOnly ? 'Engir vistaðir bílar fundust' : orderPath ? 'Enginn slíkur bíll í söluskrá' : 'Engir bílar passa við leitina'}</h2>
+      <h2 className="text-lg font-bold min-[360px]:text-xl">{savedOnly ? 'Engir vistaðir bílar fundust' : 'Engir bílar passa við leitina'}</h2>
       {!single && <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-slate-300">
         {!cars.length
           ? savedOnly ? 'Veldu hjartað á bíl sem þér líst á til að vista hann hér.' : 'Engir bílar eru auglýstir hér í augnablikinu. Hafðu samband til að spyrja um framboð.'
@@ -74,11 +72,9 @@ function EmptyResults({ cars, filters, savedOnly, scoped, onChange, showAll, ord
         {scoped
           ? <Link href="/bilar" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Allir bílar</Link>
           : savedOnly && <button type="button" onClick={showAll} className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Sýna alla bíla</button>}
-        {orderPath
-          ? <Link href={orderPath + '#fyrirspurn'} prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-black/15 px-3 dark:border-white/15">Óska eftir tilboði</Link>
-          : searching
-            ? <AvailabilityInquiry filters={filters} className="rounded-lg border border-black/15 px-2 py-3 min-[410px]:px-4 dark:border-white/15" />
-            : <Link href="/hafa-samband" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Spyrja um framboð</Link>}
+        {searching
+          ? <AvailabilityInquiry filters={filters} className="rounded-lg border border-black/15 px-2 py-3 min-[410px]:px-4 dark:border-white/15" />
+          : <Link href="/hafa-samband" className="rounded-lg border border-black/15 px-4 py-3 dark:border-white/15">Spyrja um framboð</Link>}
       </div>
     </div>
   )
@@ -156,8 +152,6 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
   const results = useMemo(() => sortCars(filterCars(pool, filters), sort, includeVat), [pool, filters, sort, includeVat])
   const comparedCars = selected.flatMap(slug => cars.filter(car => car.slug === slug))
   const active = activeInventoryFilters(filters)
-  const order = !scoped && !savedOnly ? findOrderExample(filters.q || filters.model, filters.make) : undefined
-  const sevenSeatSearch = !savedOnly && !scoped && active.length === 1 && filters.minSeats === '7'
   // A different category changes the pool, not the shopper's budget, seat
   // requirements or sort order. Selections belong to the original pool.
   const categoryQuery = inventoryQuery('', { filters, sort, savedOnly: false, selected: [], compareOpen: false })
@@ -235,9 +229,6 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
             <Link href={'/bilar' + (scoped ? categoryQuery : '')} prefetch={!scoped || categoryQuery ? false : null}
               onClick={() => { if (!scoped) reset() }} aria-current={!scoped && !savedOnly ? 'page' : undefined} className={categoryClass}>
               <span>Allir<span className="max-sm:sr-only"> bílar</span></span>
-            </Link>
-            <Link href="/serpontun" prefetch={false} className={categoryClass + ' order-tab'}>
-              Sérpöntun <ArrowIcon />
             </Link>
             {INVENTORY_CATEGORIES.map(category => {
               const href = '/bilar/flokkur/' + category.slug
@@ -342,12 +333,6 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
               </p>
             )}
 
-            {order && (
-              <Link className="order-match" href={examplePath(order)} prefetch={false}>
-                <span>Sérpöntun · 7 sæta rafjeppi</span>
-                <strong>Skoða {order.name} {order.trim} <ArrowIcon direction="right" /></strong>
-              </Link>
-            )}
             {results.length > 0 ? (
               <div className={compact === true ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3'}>
                 {results.map((car, index) => {
@@ -368,13 +353,7 @@ export default function Inventory({ cars, initialFilters = EMPTY_FILTERS, initia
                 })}
               </div>
             ) : !(savedOnly && !ready) && (
-              <EmptyResults cars={pool} filters={filters} scoped={scoped} savedOnly={savedOnly} onChange={change} showAll={reset} orderPath={order && examplePath(order)} />
-            )}
-            {sevenSeatSearch && (
-              <Link className="order-match mt-6" href="/serpontun" prefetch={false}>
-                <span>Sérpöntun · 7 sæta rafjeppar</span>
-                <strong>Bera saman Kia EV9 og Hyundai IONIQ 9 <ArrowIcon direction="right" /></strong>
-              </Link>
+              <EmptyResults cars={pool} filters={filters} scoped={scoped} savedOnly={savedOnly} onChange={change} showAll={reset} />
             )}
             {results.length > 0 && !pathname.startsWith('/bilar/flokkur/') && (
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-navy-800">

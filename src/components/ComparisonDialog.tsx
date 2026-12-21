@@ -201,6 +201,7 @@ export default function ComparisonDialog({ cars, includeVat, onClose }: { cars: 
         </table>
         <p className="mt-2 px-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
           VSK bætist við þar sem stendur <span className="whitespace-nowrap">„+ VSK“.</span> Staðfestu endanlegt verð og framboð hjá Eðalkaup.
+          {cars.filter(car => car.rangeKm).length > 1 && ' Uppgefin drægni getur miðast við ólíkar mæliaðferðir.'}
         </p>
       </div>
       <div className="sticky bottom-0 border-t border-black/10 bg-white px-4 py-2 text-center dark:border-white/10 dark:bg-navy-800">

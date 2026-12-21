@@ -30,12 +30,6 @@ export default async function Home() {
       { href: '/volvo-ex40', name: 'EX40', price: `Frá ${formatIsk(7690000)}`, image: '/images/ex40/crystal-white.jpg' },
       { href: '/volvo-ex60', name: 'EX60 P12 Long Range', price: `Frá ${formatIsk(12390000)}`, image: '/images/ex60/crystal-white.jpg' },
     ].map((model) => <Link href={model.href} key={model.href} className="rounded-xl border border-black/10 dark:border-white/10 overflow-hidden"><div className="relative aspect-[16/10]"><Image src={model.image} alt={`Volvo ${model.name}`} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" /></div><div className="p-5"><h3 className="text-xl font-semibold">{model.name}</h3><p className="mt-2">{model.price}</p></div></Link>)}</div></section>}
-    <div className="showroom-order">
-      <Link href="/serpontun" prefetch={false} className="dealer-container">
-        <span>Sjö sæta rafjeppar í sérpöntun</span>
-        <strong>Kia EV9 og Hyundai IONIQ 9 <ArrowIcon direction="right" /></strong>
-      </Link>
-    </div>
     <section className="showroom-stock">
       <div className="dealer-container">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">

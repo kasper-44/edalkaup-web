@@ -6,6 +6,7 @@ import { adaptCar } from '@/lib/adaptPublicCar'
 import CarCard from '@/components/CarCard'
 import CarDetail from '@/components/CarDetail'
 import { fetchImageSize } from '@/lib/imageSize'
+import { illustrationPreview } from '@/lib/illustration'
 import { publicCarSlug } from '@/lib/carPath'
 import { relatedCars } from '@/lib/relatedCars'
 import {
@@ -51,9 +52,11 @@ export async function generateMetadata({
   const title = listingDocumentTitle(car)
   const description = listingMetaDescription(car)
   const social = listingSocialPreview(car)
-  const image = car.images?.[0]
+  const cover = car.images?.[0]
+  const sample = illustrationPreview(cover)
+  const image = sample?.url ?? cover
   const canonical = listingCanonical(publicCarSlug(car))
-  const size = image ? await fetchImageSize(image) : null
+  const size = !sample && image ? await fetchImageSize(image) : null
 
   return {
     title: { absolute: title },
@@ -63,9 +66,7 @@ export async function generateMetadata({
       siteName: 'Eðalkaup',
       ...social,
       url: canonical,
-      images: image
-        ? [{ url: image, alt: vehicleTitle(car), ...(size ? { width: size.width, height: size.height } : {}) }]
-        : undefined,
+      images: sample ? [sample] : image ? [{ url: image, alt: vehicleTitle(car), ...(size ?? {}) }] : undefined,
     },
     alternates: { canonical },
     twitter: { card: 'summary_large_image', ...social, images: image ? [image] : undefined },
@@ -106,7 +107,7 @@ export default async function CarPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd(car, path)) }}
       />
-      <CarDetail key={car.id} car={car} hasRelated={related.length > 0} />
+      <CarDetail key={car.id} car={{ ...car, images: publicCar.images }} hasRelated={related.length > 0} />
       {related.length > 0 && <section id="fleiri-bilar" aria-labelledby="fleiri-bilar-title" className="mx-auto max-w-7xl px-4 pt-8 pb-16 max-lg:pb-28 sm:px-6 lg:px-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 id="fleiri-bilar-title" className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Skoðaðu líka</h2>

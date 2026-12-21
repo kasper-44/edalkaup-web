@@ -34,6 +34,10 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Keep existing shared links useful after moving the cars to the main catalogue.
+      { source: '/serpontun', destination: '/bilar?minSeats=7&fuel=Rafmagn', permanent: true },
+      { source: '/serpontun/kia-ev9', destination: '/bilar?q=Kia%20EV9', permanent: false },
+      { source: '/serpontun/hyundai-ioniq-9', destination: '/bilar?q=Hyundai%20IONIQ%209', permanent: false },
       // Old WordPress pages (no trailing slash — Next matches both)
       { source: '/okutaeki-um', destination: '/um-okkur', permanent: true },
       { source: '/bilaleit', destination: '/bilar', permanent: true },

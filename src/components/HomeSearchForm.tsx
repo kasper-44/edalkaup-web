@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import Link from 'next/link'
-import { examplePath, findOrderExample } from '@/lib/specialOrder'
 import type { homeSearchRow } from '@/lib/homeInventory'
 import { carCount, filterCars, parseInventoryFilters, type InventoryFilters } from '@/lib/inventory'
 import ArrowIcon from './ArrowIcon'
@@ -35,7 +33,6 @@ export default function HomeSearchForm({ rows, controls, children }: { rows: Sea
   const [filters, setFilters] = useState<InventoryFilters | null>(null)
   const cars = useMemo(() => rows.map(unpackSearchRow), [rows])
   const count = filters ? filterCars(cars, filters).length : null
-  const order = count === 0 && filters ? findOrderExample(filters.q, filters.make) : undefined
 
   useEffect(() => {
     const restore = () => { if (form.current) setFilters(readSearch(form.current)) }
@@ -67,14 +64,10 @@ export default function HomeSearchForm({ rows, controls, children }: { rows: Sea
       <div className="showroom-hints">
         <div className={count === 0 ? 'showroom-no-match' : 'sr-only'}>
           <p id="home-preview" role="status" aria-atomic="true">
-            {order ? 'Sérpöntun' : count === 0 ? <>0 bílar<span className="max-[359px]:sr-only"> fundust</span><span className="sr-only">. Valdar síur fylgja með á leitarsíðuna.</span></>
+            {count === 0 ? <>0 bílar<span className="max-[359px]:sr-only"> fundust</span><span className="sr-only">. Valdar síur fylgja með á leitarsíðuna.</span></>
               : count !== null && carCount(count)}
           </p>
-          {order ? (
-            <Link href={examplePath(order)} className="underline underline-offset-4 hover:text-white" prefetch={false}>
-              Skoða {order.name} <ArrowIcon direction="right" />
-            </Link>
-          ) : count === 0 && filters && <AvailabilityInquiry filters={filters}
+          {count === 0 && filters && <AvailabilityInquiry filters={filters}
             className="underline underline-offset-4 hover:text-white" />}
         </div>
         {children}

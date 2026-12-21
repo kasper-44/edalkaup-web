@@ -1,4 +1,5 @@
 import { readCatalogFacts } from '@/lib/catalogFacts'
+import { listingImage } from '@/lib/illustration'
 import { publicCarSlug } from '@/lib/carPath'
 import { priceReduction } from '@/lib/priceReduction'
 import { withVatFlag } from '@/lib/priceVat'
@@ -46,7 +47,7 @@ export function adaptCar(row: any) {
     status: isInTransit(car) ? ('in-transit' as const) : ('available' as const),
     expectedArrival: typeof car.expected_arrival === 'string' ? car.expected_arrival : '',
     featured: false,
-    images: car.images || [],
+    images: Array.isArray(car.images) ? car.images.map(listingImage) : [],
     ...(youtubeVideoId ? { youtubeVideoId } : {}),
     description: car.description_is || '',
     features: [],

@@ -1,0 +1,72 @@
+{
+  "/images/bilar/volvo-ex90.jpg": {
+    "author": "Alexander Migl",
+    "title": "Volvo EX90 á IAA 2025, séður að framan",
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_IAA_2025_DSC_1520_(cropped).jpg",
+    "width": 1280,
+    "height": 758
+  },
+  "/images/bilar/volvo-ex90-innretting.jpg": {
+    "author": "Damian B Oh",
+    "title": "Mælaborð og framsæti í Volvo EX90 Ultra",
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Ultra_SPA2_Dawn_(1).jpg",
+    "width": 1280,
+    "height": 960
+  },
+  "/images/bilar/volvo-ex90-aftan.jpg": {
+    "author": "Damian B Oh",
+    "title": "Volvo EX90 Twin Motor Performance Ultra, séður að aftan",
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(10).jpg",
+    "width": 1280,
+    "height": 960
+  },
+  "/images/bilar/volvo-ex90-framljos.jpg": {
+    "author": "Damian B Oh",
+    "title": "Framljós á Volvo EX90 Twin Motor Performance Ultra",
+    "source": "https://commons.wikimedia.org/wiki/File:Volvo_EX90_Twin_Motor_Performance_Ultra_SPA2_Crystal_White_(12).jpg",
+    "width": 1280,
+    "height": 960
+  },
+  "/images/bilar/kia-ev9.jpg": {
+    "author": "Kevauto",
+    "title": "Kia EV9 2024, séður að framan",
+    "source": "https://commons.wikimedia.org/wiki/File:2024_Kia_EV9,_front_11.15.24.jpg",
+    "width": 1280,
+    "height": 732
+  },
+  "/images/bilar/kia-ev9-innretting.jpg": {
+    "author": "Damian B Oh",
+    "title": "Mælaborð og stýri í Kia EV9 Earth",
+    "source": "https://commons.wikimedia.org/wiki/File:Kia_EV9_Earth_MV1_Light_Gray_(1).jpg",
+    "width": 1280,
+    "height": 960
+  },
+  "/images/bilar/kia-ev9-aftan.jpg": {
+    "author": "Kevauto",
+    "title": "Kia EV9 2024, séður að aftan",
+    "source": "https://commons.wikimedia.org/wiki/File:2024_Kia_EV9,_rear_11.15.24.jpg",
+    "width": 1280,
+    "height": 737
+  },
+  "/images/bilar/hyundai-ioniq-9.jpg": {
+    "author": "Elise240SX",
+    "title": "Hyundai IONIQ 9 Preferred AWD+ Ultimate Calligraphy 2026, séður að framan",
+    "source": "https://commons.wikimedia.org/wiki/File:2026_Hyundai_IONIQ_9_Preferred_AWD%2B_Ultimate_Calligraphy_Package_in_Celadon_Grey,_front_right,_2025-09-07.jpg",
+    "width": 1280,
+    "height": 719
+  },
+  "/images/bilar/hyundai-ioniq-9-innretting.jpg": {
+    "author": "Damian B Oh",
+    "title": "Mælaborð í Hyundai IONIQ 9 Calligraphy",
+    "source": "https://commons.wikimedia.org/wiki/File:Hyundai_IONIQ_9_Calligraphy_ME1_Black_One-tone_(1).jpg",
+    "width": 1280,
+    "height": 960
+  },
+  "/images/bilar/hyundai-ioniq-9-aftan.jpg": {
+    "author": "Elise240SX",
+    "title": "Hyundai IONIQ 9 Preferred AWD+ Ultimate Calligraphy 2026, séður að aftan",
+    "source": "https://commons.wikimedia.org/wiki/File:2026_Hyundai_IONIQ_9_Preferred_AWD%2B_Ultimate_Calligraphy_Package_in_Celadon_Grey,_rear_right,_2025-09-07.jpg",
+    "width": 1280,
+    "height": 726
+  }
+}

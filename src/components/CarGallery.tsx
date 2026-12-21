@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import InventoryIcon from '@/components/InventoryIcon'
+import { illustration } from '@/lib/illustration'
 
 const mainSizes = '(min-width: 1280px) 720px, (min-width: 1024px) 57vw, 100vw'
 const viewerAction = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/15 focus-visible:outline-white'
@@ -91,7 +92,12 @@ function Photo({ src, alt, label, sizes, onClick, onReady, initial, zoomed }: Ph
   )
 }
 
-export default function CarGallery({ images, alt, overlay }: { images: string[]; alt: string; overlay?: ReactNode }) {
+export default function CarGallery({ images, alt, overlay, colour }: {
+  images: string[]
+  alt: string
+  overlay?: ReactNode
+  colour?: string | null
+}) {
   const [selected, setSelected] = useState(0)
   const [loaded, setLoaded] = useState<number | null>(null)
   const [viewer, setViewer] = useState<number | null>(null)
@@ -114,6 +120,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
   const many = count > 1
   const open = viewer !== null
   const current = viewer ?? selected
+  const sample = illustration(images[current])
   const previous = (current + count - 1) % count
   const next = (current + 1) % count
 
@@ -253,11 +260,16 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
       <div ref={frame} {...touch} className="showroom-gallery relative aspect-[4/3] sm:aspect-[16/10] touch-pan-y touch-pinch-zoom overflow-hidden bg-gray-100 lg:rounded-xl dark:bg-navy-800">
         {overlay}
         <Photo
-          key={selected} src={images[selected]} alt={`${alt} — mynd ${selected + 1}`} sizes={mainSizes}
+          key={selected} src={images[selected]} alt={illustration(images[selected])?.title ?? `${alt} — mynd ${selected + 1}`} sizes={mainSizes}
           label={`Stækka mynd ${selected + 1} af ${count}: ${alt}`}
           initial={selected === 0} onClick={() => showGrid(false)}
           onReady={() => ready(selected)}
         />
+        {illustration(images[selected]) && (
+          <span className="pointer-events-none absolute bottom-2 left-3 max-w-[calc(100%-1.5rem)] rounded bg-navy-900/90 px-2.5 py-1.5 text-xs font-medium text-white">
+            Sýnismynd · {colour ? 'Auglýstur bíll er ' + colour : 'annar bíll'}
+          </span>
+        )}
       </div>
       {many && (
         <div className="showroom-photo-controls">
@@ -301,7 +313,9 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
         {open && (
           <div className="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
             <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 px-3">
-              <p className="min-w-0 truncate text-sm font-medium">{alt}</p>
+              <p className="min-w-0 truncate text-sm font-medium">
+                {overview || !sample ? alt : 'Sýnismynd · ' + sample.title}
+              </p>
               <button type="button" className={viewerAction} ref={closeButton} onClick={() => dialog.current?.close()}>
                 Loka <InventoryIcon name="close" className="size-6" />
               </button>
@@ -316,7 +330,9 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
                       className="relative aspect-[4/3] overflow-hidden rounded-lg border-2 border-transparent bg-navy-800 focus-visible:outline-white aria-pressed:border-accent"
                     >
                       <OverviewPhoto src={image} />
-                      <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-2 py-1 text-xs font-medium">{index + 1}</span>
+                      <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/80 px-2 py-1 text-xs font-medium">
+                        {index + 1}{illustration(image) && ' · Sýnismynd'}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -331,7 +347,7 @@ export default function CarGallery({ images, alt, overlay }: { images: string[];
                     height: `min(${zoom * 100}cqh, ${zoom * 100 / aspect}cqw)`,
                   } : undefined}>
                   <Photo
-                    key={current} src={images[current]} alt={`${alt} — mynd ${current + 1}`}
+                    key={current} src={images[current]} alt={sample?.title ?? `${alt} — mynd ${current + 1}`}
                     label={`${zoomed ? 'Minnka' : 'Stækka'} mynd ${current + 1} af ${count}: ${alt}`}
                     sizes={zoomed ? '200vw' : '100vw'} zoomed={zoomed} onClick={toggleZoom}
                     onReady={image => {
@@ -370,6 +386,11 @@ export function InquiryPhoto({ src }: { src: string }) {
           if (image.naturalWidth < image.naturalHeight) setUnusable(true)
         }}
         onError={() => setUnusable(true)} />
+      {illustration(src) && (
+        <span className="absolute inset-x-0 bottom-0 bg-navy-900/90 text-center text-[11px] font-medium leading-4 text-white">
+          Sýnismynd
+        </span>
+      )}
     </span>
   )
 }

@@ -13,7 +13,7 @@ import ListingRibbons, { StruckPrice } from '@/components/ListingRibbon'
 import { displayExteriorColour } from '@/lib/exteriorColour'
 import { listingRibbonKinds } from '@/lib/listingRibbon'
 import { publicCarReference, publicCarSlug, shortCarId } from '@/lib/carPath'
-import { mileageKm, presentText, vehicleTitle, type ListingCar } from '@/lib/listingSeo'
+import { listingColourPhrase, mileageKm, presentText, vehicleTitle, type ListingCar } from '@/lib/listingSeo'
 import { priceReduction, type PriceReductionInput } from '@/lib/priceReduction'
 import { vatIncludedPriceSubtitle, type VatPriceFields } from '@/lib/priceVat'
 import { readVatLabel } from '@/lib/vatLabel'
@@ -26,6 +26,7 @@ import ShareButtons from '@/components/ShareButtons'
 import { goToInquiry } from '@/lib/goToInquiry'
 import YouTubeReview from '@/components/YouTubeReview'
 import { readYoutubeVideoId } from '@/lib/youtube'
+import { illustration } from '@/lib/illustration'
 
 type DetailCar = ListingCar & PriceReductionInput & VatPriceFields & {
   id: string
@@ -106,6 +107,7 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
   const vatSubtitle = (car.price_isk ?? 0) > 0 ? vatIncludedPriceSubtitle(car) : null
   const estimate = estimatedVatTotal({ price: car.price_isk ?? 0, vatLabel: readVatLabel(car.vat_label ?? car.vatLabel) })
   const paragraphs = vehicleParagraphs(car.description_is)
+  const credits = car.images?.map(illustration) ?? []
   const savedThis = saved.includes(car.id)
   const km = mileageKm(car.mileage_km)
   const fuel = fuelLabel(presentText(car.fuel_type) || '')
@@ -158,7 +160,8 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
         <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-9 lg:px-8 lg:pt-9">
           <div className="relative min-w-0">
             {car.images?.length ? (
-              <CarGallery images={car.images} alt={title} overlay={<ListingRibbons kinds={ribbons} size="hero" />} />
+              <CarGallery images={car.images} alt={title} colour={listingColourPhrase(car)}
+                overlay={<ListingRibbons kinds={ribbons} size="hero" />} />
             ) : (
               <div className="flex aspect-[16/10] items-center justify-center bg-gray-100 dark:bg-navy-800">
                 <ListingRibbons kinds={ribbons} size="hero" />
@@ -280,6 +283,21 @@ export default function CarDetail({ car, hasRelated = false }: { car: DetailCar;
             </section>
           )}
           {paragraphs.length > 0 && <VehicleDescription paragraphs={paragraphs} />}
+          {credits.some(Boolean) && (
+            <section className="space-y-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <h2 className="font-semibold text-gray-950 dark:text-white">Sýnismyndir</h2>
+              <p>Sýnismyndirnar sýna aðra bíla af sömu gerð. Litur og búnaður geta verið mismunandi.</p>
+              <p>
+                {credits.map((photo, index) => photo && (
+                  <a key={index} href={photo.source} rel="noreferrer" title={photo.title}
+                    className="mr-4 inline-flex min-h-8 items-center underline underline-offset-4">
+                    Mynd {index + 1} © {photo.author}
+                  </a>
+                ))}
+              </p>
+              <p>Wikimedia Commons · <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a> · Stærð aðlöguð að skjá.</p>
+            </section>
+          )}
           {reviewId && <div id="myndband"><YouTubeReview videoId={reviewId} carName={title} /></div>}
         </div>
         <div ref={inquiry} id="fyrirspurn" className="min-w-0 space-y-5 [overflow-wrap:anywhere]">

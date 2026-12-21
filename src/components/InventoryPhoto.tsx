@@ -2,6 +2,7 @@
 import Image from 'next/image'
 import { useState } from 'react'
 import InventoryIcon from '@/components/InventoryIcon'
+import { illustration } from '@/lib/illustration'
 
 /** Keep the card readable if a remote rendition is temporarily unavailable. */
 export default function InventoryPhoto({ src, alt, sizes, priority = false, className }: {
@@ -29,6 +30,11 @@ export default function InventoryPhoto({ src, alt, sizes, priority = false, clas
       )}
       <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className={className}
         onLoad={() => setLoaded(src)} onError={() => setFailed(src)} />
+      {illustration(src) && (
+        <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-navy-900/90 px-1.5 py-1 text-[11px] leading-none font-medium text-white">
+          Sýnismynd
+        </span>
+      )}
     </>
   )
 }
