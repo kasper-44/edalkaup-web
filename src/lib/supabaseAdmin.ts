@@ -1,19 +1,20 @@
-// Server-side Supabase admin client. Uses the SERVICE ROLE key, which bypasses
-// RLS. This file must ONLY ever be imported by server code (API routes) — never
-// by a client component. The service key is read from server env and is never
-// shipped to the browser.
+// The server role bypasses RLS. Only authorised admin handlers and the
+// fixed live-inventory query may use this client. Never forward a user token.
+import 'server-only'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const url = 'https://fakjyfokweehxsonfbez.supabase.co'
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-// Initialise only when an authorised admin operation actually needs the client.
-// Public pages and build-time module discovery do not require admin credentials.
+// Keep module discovery independent from network and credential availability.
 let client: SupabaseClient | undefined
 export const supabaseAdmin = new Proxy({} as SupabaseClient, {
   get(_target, property) {
-    if (!serviceKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for admin operations.')
-    client ??= createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    if (!serviceKey) throw new Error('Supabase server configuration is missing.')
+    client ??= createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+    })
     const value = Reflect.get(client, property)
     return typeof value === 'function' ? value.bind(client) : value
   },

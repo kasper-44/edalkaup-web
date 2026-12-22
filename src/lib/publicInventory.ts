@@ -1,11 +1,11 @@
+import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import type { Car } from '@/data/cars'
 import { CAR_UUID_RE, publicCarSlug, shortIdFromSlug } from '@/lib/carPath'
-import { supabase } from '@/lib/supabase'
-import { orderByNewestListing } from '@/lib/publicCarOrder'
+import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { readLiveInventory } from '@/lib/readLiveInventory'
 import { adaptCar } from '@/lib/adaptPublicCar'
-import { preparePublicRows } from '@/lib/publicRows'
 import { galleryRevision } from '@/lib/photoPrivacy'
 
 /**
@@ -16,12 +16,10 @@ import { galleryRevision } from '@/lib/photoPrivacy'
 export const PUBLIC_CATALOG_REVALIDATE = 300
 
 async function loadPublicRows(): Promise<any[]> {
-  const { data, error } = await orderByNewestListing(supabase.from('cars').select('*').eq('status', 'live'))
-  if (error) throw new Error('Ekki tókst að sækja bíla til sölu.')
-  return preparePublicRows(data || [])
+  return readLiveInventory(supabaseAdmin)
 }
 
-const loadPublicRowsCached = unstable_cache(loadPublicRows, ['public-live-cars', galleryRevision], {
+const loadPublicRowsCached = unstable_cache(loadPublicRows, ['server-live-cars-v1', galleryRevision], {
   revalidate: PUBLIC_CATALOG_REVALIDATE,
   tags: ['public-cars'],
 })

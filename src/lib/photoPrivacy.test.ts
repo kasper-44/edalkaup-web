@@ -46,6 +46,19 @@ test('every replacement has a local, immutable image and a valid web size', () =
   }
 })
 
+test('unrecognised and nested database fields remain server-only', () => {
+  const [row] = preparePublicRows([{
+    id: 'listed', make: 'Volvo', title: 'Volvo XC90', model: 'XC90', status: 'live',
+    price_isk: 12690000, mileage_km: 22150, images: ['https://shop.invalid/photo.webp'],
+    vat_label: 'none', price_verified: true, specs_verified: true,
+    future_private_column: 'must-not-reach-clients', engine: { details: 'also-private' },
+  }])
+  assert.equal(row.price_isk, 12690000)
+  assert.equal(row.mileage_km, 22150)
+  assert.equal(row.vat_label, 'none')
+  assert.doesNotMatch(JSON.stringify(row), /future_private_column|must-not-reach-clients|also-private|price_verified|specs_verified/)
+})
+
 test('other photos remain in the order chosen in admin and are never expanded by filename alone', () => {
   const other = ['https://other.invalid/images/bilar/kia-ev9.jpg', 'https://shop.invalid/car.jpg']
   assert.deepEqual(reviewedImages(other), other)

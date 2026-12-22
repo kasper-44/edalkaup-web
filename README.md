@@ -44,9 +44,12 @@ Cars live in the Supabase `cars` table. Each car has a `status`:
 | `live`  | priced and published                     | **yes**        |
 | `sold`  | sold in the US, auto-hidden (reversible) | no (hidden)    |
 
-The public `/bilar` page only shows `status='live'`. Original North American
-price is stored in `price_original` + `price_currency`; you set the Icelandic
-sale price in `price_isk` yourself.
+The Next.js server reads published rows using the fixed field list in
+`src/lib/readLiveInventory.ts`. The browser receives only the sanitised catalogue
+from `src/lib/publicRows.ts`. The two client roles have no direct table access.
+Keep purchase data and supplier links out of those lists. When adding new public
+columns, deploy the database changes before opting them into the catalogue.
+The advertised Icelandic sale price is `price_isk`.
 
 ### Daily sync pipeline (`scripts/`)
 
@@ -84,8 +87,8 @@ python3 scripts/sync_inventory.py             # full run
 Password-gated UI to review drafts, set ISK prices, and publish/hide/mark-sold.
 Tabs for Drög (draft) / Í sölu (live) / Seldir (sold).
 
-- Browser → `/api/admin/cars` (server-side) → Supabase. The **service-role key
-  never reaches the browser** — only server API routes use it.
+- The server alone connects to Supabase. Both the catalogue and admin handlers
+  need a server credential. Keep it out of client code and public variables.
 - Auth is a shared secret sent in the `x-admin-password` header, checked against
   the `ADMIN_PASSWORD` env var.
 
@@ -100,9 +103,7 @@ Secrets are **not** committed. Two locations:
 
 | Variable | Where | Purpose |
 |----------|-------|---------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Vercel | public Supabase URL (read-only client) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel | public anon key (RLS-protected reads) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Vercel + `~/.hermes/.env` | server-side writes (admin API + pipeline). **Secret.** |
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel + `~/.hermes/.env` | Server catalogue reads, admin API and pipeline. **Secret.** |
 | `ADMIN_PASSWORD` | Vercel | password for `/stjorn` |
 | `RESEND_API_KEY` | Vercel + `~/.hermes/.env` | email sending (contact form + daily summary) |
 | `CONTACT_EMAIL_TO` | Vercel (optional) | Inbox for `/api/contact`. Defaults to `sigurdur@edalkaup.is` when unset. No secrets belong in the repo. |

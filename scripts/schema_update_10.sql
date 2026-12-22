@@ -6,12 +6,10 @@
 --
 --   source_url     (on cars) link to the original source listing, http:// or https://.
 --                  It very likely exists already (the sync scripts have always written it),
---                  so this is then a no-op. It is a public source-listing link, not a secret;
---                  the website strips it from every public page anyway.
+--                  so this is then a no-op. Keep this out of public catalogue reads.
 --
 --   internal_note  (in car_private) purchase price and private notes.
---                  It is NOT a column on cars. cars is readable with the public anon key,
---                  so a column there could be fetched straight from the Supabase REST API.
+--                  Keep notes separate even when the cars table is server-only.
 --                  car_private has row level security on, no policy for anon or
 --                  authenticated, and all privileges revoked from both. Only the server-side
 --                  admin API (service role key, which bypasses RLS) can read or write it.
